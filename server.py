@@ -456,7 +456,7 @@ class H(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
-        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide"):
+        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/ai"):
             return self._admin(path)
         if path != "/order":
             return self._json({"ok": False}, 404)
