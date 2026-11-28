@@ -343,7 +343,23 @@ header{background:color-mix(in srgb,var(--bg) 72%,transparent);-webkit-backdrop-
 @keyframes adL{from{background-position:0% 0}to{background-position:100% 0}}
 @keyframes adR{from{background-position:100% 0}to{background-position:0% 0}}
 [data-ed].edt{outline:1.5px dashed var(--accent2);outline-offset:3px;border-radius:6px;cursor:pointer}
-section[hidden],nav button[hidden]{display:none!important}.cb{margin-bottom:14px}.cb h3{margin:0 0 6px;font-size:18px}.cb p{margin:0;white-space:pre-wrap;color:var(--muted);line-height:1.5}
+section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:18px;animation:gfi .3s}
+@keyframes gfi{from{opacity:0}to{opacity:1}}.gbox{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:22px;overflow:hidden;animation:gpop .45s cubic-bezier(.2,1.3,.4,1)}
+@keyframes gpop{from{transform:scale(.8) translateY(20px)}to{transform:none}}
+.gtop{position:relative;padding:18px 18px 8px;background:linear-gradient(160deg,var(--accent),var(--accent2));color:#0d0b14}
+.gtop span{font-size:11px;font-weight:800;letter-spacing:2px}.gtop img{display:block;width:78%;margin:8px auto 4px;filter:drop-shadow(0 14px 18px rgba(0,0,0,.45))}
+.gx{position:absolute;right:12px;top:12px;width:34px;height:34px;border-radius:10px;border:1.5px solid rgba(255,255,255,.7);background:rgba(255,255,255,.2);color:#fff;font-size:15px}
+.gbody{padding:20px 20px 22px}.gbody h3{margin:0 0 8px;font-size:24px}.gbody p{margin:0 0 16px;color:var(--muted);line-height:1.5;font-size:14px}
+.gcode{display:flex;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:6px;padding:16px;margin-bottom:12px}
+.gcode span{font-size:11px;letter-spacing:2px;color:var(--muted)}.gcode b{font-family:ui-monospace,Menlo,monospace;font-size:19px;color:var(--accent2);letter-spacing:2px}
+.gcnt{font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:16px}
+#aiFab{position:fixed;left:14px;bottom:14px;z-index:60;width:50px;height:50px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:22px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
+#aiFab[hidden],body:has(#sheet.on) #aiFab{display:none}
+.aichat{height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+.aim{max-width:85%;padding:10px 13px;border-radius:16px;line-height:1.4;font-size:14px;white-space:pre-wrap}
+.aim.bot{background:var(--card2);align-self:flex-start;border-bottom-left-radius:4px}.aim.me{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+.airow{display:flex;gap:8px;margin-top:10px}.airow input{flex:1}.airow .btn{padding:0 18px}
+.cb{margin-bottom:14px}.cb h3{margin:0 0 6px;font-size:18px}.cb p{margin:0;white-space:pre-wrap;color:var(--muted);line-height:1.5}
 .cb img.ci{width:100%;border-radius:18px;display:block}.cb .cap2{font-size:12px;color:var(--muted);margin-top:6px}
 .cb.sp{height:24px}.tbe{margin-top:6px}.bed{border:1px solid var(--line);border-radius:14px;padding:10px;margin-top:10px;background:var(--card)}
 .bed small{color:var(--accent2);font-weight:700;letter-spacing:1px;font-size:10px;text-transform:uppercase}.bed .bt{display:flex;gap:6px;margin-top:8px}
@@ -421,6 +437,7 @@ section[hidden],nav button[hidden]{display:none!important}.cb{margin-bottom:14px
     </div>
   </section>
 </main>
+<button id="aiFab" hidden aria-label="Помічник" onclick="openAi()">💬</button>
 <footer class="hst">#VST</footer>
 
 <button class="gear" id="gear" aria-label="Налаштування"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
@@ -506,7 +523,7 @@ $("#list").onclick=e=>{
 // links from server config
 function open_(url){ if(!url) return; if(tg && url.includes("t.me")) tg.openTelegramLink(url); else if(tg) tg.openLink(url); else window.open(url,"_blank"); }
 fetch("config").then(r=>r.json()).then(c=>{
-  CFG.manager=c.manager||""; CFG.tiktok=c.tiktok||""; CFG.youtube=c.youtube||""; CFG.jar=c.jar||"";
+  CFG.ai=!!c.ai; syncAi(); CFG.manager=c.manager||""; CFG.tiktok=c.tiktok||""; CFG.youtube=c.youtube||""; CFG.jar=c.jar||"";
   $("#mgrName").textContent = CFG.manager?("@"+CFG.manager):"";
 }).catch(()=>{});
 $("#adBtn").onclick=e=>{e.preventDefault(); open_(CFG.manager?`https://t.me/${CFG.manager}`:"")};
@@ -622,7 +639,7 @@ document.getElementById("nav").addEventListener("click",e=>{const b=e.target.clo
 function syncDev(){
   const dr=document.getElementById("devRow"), mr=document.getElementById("mtRow"); if(!dr) return;
   dr.hidden=!isAdmin; mr.hidden=!(isAdmin&&devOn); document.getElementById("thRow").hidden=mr.hidden; document.getElementById("tbRow").hidden=mr.hidden;
-  document.querySelectorAll("[data-ed]").forEach(el=>el.classList.toggle("edt",A()));
+  document.querySelectorAll("[data-ed]").forEach(el=>el.classList.toggle("edt",A())); syncAi();
   const d=document.getElementById("devSw"), m=document.getElementById("mtSw");
   d.classList.toggle("on",devOn); d.setAttribute("aria-checked",devOn); m.classList.toggle("on",MAINT); m.setAttribute("aria-checked",MAINT);
 }
@@ -702,7 +719,7 @@ function confetti(){
 function post(url,body){ return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({initData:(tg&&tg.initData)||""},body))}).then(r=>r.json().catch(()=>({ok:false})).then(j=>Object.assign({status:r.status},j))); }
 function applyState(j){ EXTRA=j.items||[]; OVR=j.ov||{}; ADS=j.ads||[]; if(j.maint!==undefined) MAINT=!!j.maint; if(j.videos){ VIDEOS=j.videos; renderVideos(); } if(j.tabs){ TABS=j.tabs; HIDEV=j.hide||[]; renderTabs(); } if(j.texts){ TXT=j.texts; applyTexts(); } if(j.theme){ THEMEV=j.theme; applyTheme(); } if(j.stats){ stats=j.stats; if(document.getElementById("ytCnt").hidden===false) showStats(); } applyCatalog(); renderAds(); syncDev(); }
 fetch("products").then(r=>r.json()).then(j=>{ if(j&&j.items) applyState(j); }).catch(()=>{});
-post("me",{}).then(j=>{ if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
+post("me",{}).then(j=>{ if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
 function ask(msg,yes){ if(tg&&tg.showConfirm) tg.showConfirm(msg,ok=>{ if(ok) yes(); }); else if(confirm(msg)) yes(); }
 async function adminCall(url,body){ const j=await post(url,body); if(j.ok) applyState(j); else{ const m=j.error||"Помилка"; if(tg&&tg.showAlert) tg.showAlert(m); else alert(m); } return j; }
 function adminAct(b){
@@ -781,6 +798,33 @@ function openAddAd(){
     const j=await post("admin/adadd",{title,url,desc:$("#d_desc").value.trim(),image:adImg});
     if(j.ok){ applyState(j); closeSheet(); if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); }
     else{ er.textContent=j.error||"Помилка"; er.style.display="block"; $("#d_ok").disabled=false; $("#d_ok").textContent="Додати рекламу"; } };
+}
+function showGift(g){
+  try{ if(sessionStorage.getItem("gs")==="1") return; sessionStorage.setItem("gs","1"); }catch(e){}
+  const d=document.createElement("div"); d.className="gift";
+  d.innerHTML=`<div class="gbox"><div class="gtop"><span>ТАБЛИЧКА №${g.n} з ${g.total}</span><button class="gx" aria-label="Закрити">✕</button><img src="vst_plate_cut.png?v=1" alt=""></div>
+  <div class="gbody"><h3>Ви знайшли табличку!</h3><p>Зробіть скріншот цього вікна і напишіть менеджеру в Telegram — він розповість, що далі.</p>
+  <div class="gcode"><span>КОД</span><b>${esc(g.code)}</b></div><div class="gcnt">ЗНАЙДЕНО ВЖЕ: ${g.found} / ${g.total}</div>
+  <button class="btn full" id="gMgr">Написати менеджеру ${CFG.manager?"@"+esc(CFG.manager):""}</button></div></div>`;
+  document.body.appendChild(d);
+  try{ tg&&tg.HapticFeedback&&tg.HapticFeedback.notificationOccurred("success"); }catch(e){}
+  d.querySelector(".gx").onclick=()=>d.remove(); d.onclick=e=>{ if(e.target===d) d.remove(); };
+  d.querySelector("#gMgr").onclick=()=>open_(CFG.manager?`https://t.me/${CFG.manager}`:"");
+}
+let AIH=[];
+function syncAi(){ const b=document.getElementById("aiFab"); if(b) b.hidden=!(CFG.ai||A()); }
+function openAi(){
+  $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Помічник VST</h3><div class="sum">Питай про товари, ціни, наявність і доставку.</div>
+  <div class="aichat" id="aiLog"></div><div class="airow"><input id="aiIn" maxlength="500" placeholder="Твоє питання…"><button class="btn" id="aiSend">➤</button></div>
+  ${A()?'<button class="adm-b" id="aiCfg" style="margin-top:10px;width:100%">Інформація для ШІ (Developer)</button>':""}`;
+  $("#sheet").classList.add("on");
+  const log=$("#aiLog"); const add=(t,c)=>{ const d=document.createElement("div"); d.className="aim "+c; d.textContent=t; log.appendChild(d); log.scrollTop=log.scrollHeight; return d; };
+  if(!AIH.length) add("Привіт! Я помічник магазину VST. Чим допомогти?","bot"); else AIH.forEach(m=>add(m.text,m.role==="user"?"me":"bot"));
+  const send=async()=>{ const v=$("#aiIn").value.trim(); if(!v) return; $("#aiIn").value=""; add(v,"me"); AIH.push({role:"user",text:v});
+    const w=add("…","bot"); $("#aiSend").disabled=true; const j=await post("ai",{history:AIH.slice(-10)}); $("#aiSend").disabled=false;
+    if(j.ok){ w.textContent=j.text; AIH.push({role:"assistant",text:j.text}); } else{ w.textContent=j.error||"Помилка"; AIH.pop(); } log.scrollTop=log.scrollHeight; };
+  $("#aiSend").onclick=send; $("#aiIn").onkeydown=e=>{ if(e.key==="Enter") send(); };
+  const cfg=$("#aiCfg"); if(cfg) cfg.onclick=()=>openText("aiinfo",{dataset:{def:""},textContent:""});
 }
 let TXT={}, THEMEV={}, TABS=[], HIDEV=[];
 function renderTabs(){
