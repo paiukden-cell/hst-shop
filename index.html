@@ -466,6 +466,7 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
 <div class="pop" id="pop"><div class="row"><span>Liquid Glass</span><button class="sw" id="sw" role="switch" aria-checked="true" aria-label="Liquid Glass"></button></div>
 <div class="row" id="devRow" hidden><span>Developer</span><button class="sw" id="devSw" role="switch" aria-checked="false" aria-label="Developer"></button></div>
 <div class="row" id="tbRow" hidden><span>Вкладки</span><button class="btn" id="tbBtn" style="padding:8px 14px;font-size:11px">Керувати</button></div>
+<div class="row" id="usRow" hidden><span>Користувачі</span><button class="btn" id="usBtn" style="padding:8px 14px;font-size:11px">Бан</button></div>
 <div class="row" id="thRow" hidden><span>Оформлення</span><button class="btn" id="thBtn" style="padding:8px 14px;font-size:11px">Змінити</button></div>
 <div class="row" id="mtRow" hidden><span>Технічні роботи</span><button class="sw" id="mtSw" role="switch" aria-checked="false" aria-label="Технічні роботи"></button></div></div>
 <div class="sheet" id="sheet"><div class="panel" id="panel"></div></div>
@@ -660,13 +661,14 @@ document.getElementById("nav").addEventListener("click",e=>{const b=e.target.clo
 
 function syncDev(){
   const dr=document.getElementById("devRow"), mr=document.getElementById("mtRow"); if(!dr) return;
-  dr.hidden=!isAdmin; mr.hidden=!(isAdmin&&devOn); document.getElementById("thRow").hidden=mr.hidden; document.getElementById("tbRow").hidden=mr.hidden;
+  dr.hidden=!isAdmin; mr.hidden=!(isAdmin&&devOn); document.getElementById("thRow").hidden=mr.hidden; document.getElementById("tbRow").hidden=mr.hidden; document.getElementById("usRow").hidden=mr.hidden;
   document.querySelectorAll("[data-ed]").forEach(el=>el.classList.toggle("edt",A())); syncAi();
   const d=document.getElementById("devSw"), m=document.getElementById("mtSw");
   d.classList.toggle("on",devOn); d.setAttribute("aria-checked",devOn); m.classList.toggle("on",MAINT); m.setAttribute("aria-checked",MAINT);
 }
 document.getElementById("devSw").onclick=e=>{ e.stopPropagation(); devOn=!devOn; try{localStorage.setItem("dev",devOn?"1":"0")}catch(x){} syncDev(); applyCatalog(); renderAds(); renderVideos(); renderTabs(); };
 document.getElementById("thBtn").onclick=e=>{ e.stopPropagation(); openTheme(); };
+document.getElementById("usBtn").onclick=e=>{ e.stopPropagation(); openUsers(); };
 document.getElementById("tbBtn").onclick=e=>{ e.stopPropagation(); openTabs(); };
 document.getElementById("mtSw").onclick=e=>{ e.stopPropagation(); const on=!MAINT;
   ask(on?"Закрити магазин на технічні роботи? Клієнти побачать «Технічні роботи».":"Відкрити магазин для клієнтів?",()=>adminCall("admin/maint",{on})); };
@@ -741,7 +743,7 @@ function confetti(){
 function post(url,body){ return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({initData:(tg&&tg.initData)||""},body))}).then(r=>r.json().catch(()=>({ok:false})).then(j=>Object.assign({status:r.status},j))); }
 function applyState(j){ EXTRA=j.items||[]; OVR=j.ov||{}; ADS=j.ads||[]; if(j.maint!==undefined) MAINT=!!j.maint; if(j.videos){ VIDEOS=j.videos; renderVideos(); } if(j.tabs){ TABS=j.tabs; HIDEV=j.hide||[]; renderTabs(); } if(j.texts){ TXT=j.texts; applyTexts(); } if(j.theme){ THEMEV=j.theme; applyTheme(); } if(j.stats){ stats=j.stats; if(document.getElementById("ytCnt").hidden===false) showStats(); } applyCatalog(); renderAds(); syncDev(); }
 fetch("products").then(r=>r.json()).then(j=>{ if(j&&j.items) applyState(j); }).catch(()=>{});
-post("me",{}).then(j=>{ if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
+post("me",{}).then(j=>{ if(j.banned){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0a10;color:#fff;font:600 18px system-ui">🚫 Доступ до магазину заблоковано</div>'; return; } if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
 function ask(msg,yes){ if(tg&&tg.showConfirm) tg.showConfirm(msg,ok=>{ if(ok) yes(); }); else if(confirm(msg)) yes(); }
 async function adminCall(url,body){ const j=await post(url,body); if(j.ok) applyState(j); else{ const m=j.error||"Помилка"; if(tg&&tg.showAlert) tg.showAlert(m); else alert(m); } return j; }
 function adminAct(b){
@@ -943,6 +945,18 @@ function openTheme(){
   $("#th_ok").onclick=async()=>{ $("#th_ok").disabled=true; const j=await post("admin/theme",{image:thImg,dim:$("#th_dim").value,a:$("#th_a").value,b:$("#th_b").value});
     if(j.ok){ applyState(j); closeSheet(); } else{ const er=$("#th_err"); er.textContent=j.error||"Помилка"; er.style.display="block"; $("#th_ok").disabled=false; } };
   $("#th_rs").onclick=()=>ask("Скинути фон і кольори до стандартних?",async()=>{ const j=await post("admin/theme",{reset:true}); if(j.ok){ applyState(j); closeSheet(); } });
+}
+async function openUsers(){
+  $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Користувачі</h3><div class="sum">Завантаження…</div>`;
+  $("#sheet").classList.add("on");
+  const j=await post("admin/users",{});
+  if(!j.ok){ $("#panel").querySelector(".sum").textContent=j.error||"Помилка"; return; }
+  const ago=t=>{ const m=Math.max(0,(Date.now()/1000-t)/60|0); return m<60?m+" хв":m<1440?(m/60|0)+" год":(m/1440|0)+" дн"; };
+  $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Користувачі</h3><div class="sum">Усього: ${j.total} · забанено: ${j.banned}. Тапни кнопку, щоб забанити / розбанити.</div>
+  <input id="u_q" placeholder="Пошук за ім'ям, @username або id" style="margin-bottom:10px">
+  <div id="u_list">${j.users.map(u=>`<div class="bed" data-s="${esc((u.n+" "+u.u+" "+u.id).toLowerCase())}"><b>${u.ban?"🚫 ":""}${esc(u.u?"@"+u.u:(u.n||"без імені"))}<small style="display:block;font-weight:400;color:var(--muted)">${esc(u.n||"")} · id ${u.id} · ${u.c}× · ${ago(u.l)} тому</small></b><div class="bt"><button data-b="${u.id}" data-on="${u.ban?0:1}">${u.ban?"Розбанити":"Забанити"}</button></div></div>`).join("")||"<div class='sum'>Поки нікого</div>"}</div>`;
+  $("#u_q").oninput=e=>{ const q=e.target.value.toLowerCase(); document.querySelectorAll("#u_list .bed").forEach(x=>x.hidden=!x.dataset.s.includes(q)); };
+  $("#u_list").onclick=async e=>{ const b=e.target.closest("[data-b]"); if(!b) return; b.disabled=true; const r=await post("admin/ban",{id:b.dataset.b,on:b.dataset.on==="1"}); if(r.ok) openUsers(); else{ b.disabled=false; if(tg&&tg.showAlert) tg.showAlert(r.error||"Помилка"); } };
 }
 function openTabs(){
   const row=(id,t,hid)=>`<div class="bed"><b>${esc(t)}</b><div class="bt"><button data-hide="${id}">${hid?"Показати":"Сховати"}</button></div></div>`;

@@ -29,6 +29,8 @@ VID_DEFAULT = [{"id": "mcNwyRxjl68", "title": "Первое видео HST пе�
 VIDS = [dict(v) for v in VID_DEFAULT]
 TXT = {}   # edited texts {key: text}
 THEME = {}  # {"bg": file_id, "dim": 0-90, "a": "#hex", "b": "#hex"}
+USERS = {}   # id(str) -> {"n","u","f","l","c"}
+BANNED = []  # banned telegram ids
 WIN = []    # gift winners [{id,name,username,ts}]
 AI_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 AI_MODEL = os.environ.get("AI_MODEL", "claude-haiku-5-5").strip()
@@ -95,6 +97,7 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[НАЗВА: id=нова назва]]; [[ОПИС: id=новий опис]]; [[ПРИХОВАТИ: id]] / [[ПОКАЗАТИ: id]] — сховати чи показати товар; [[ВИДАЛИТИ: id]] — видалити доданий товар (вбудований тільки ховається); "
            "[[ТЕКСТ: ключ=новий текст]] — змінити текст сайту, ключі: h1 (головний заголовок), hp (опис під ним), kick (мітка над заголовком), logo (назва в шапці), h2c/subc (заголовок і підпис каталогу), h2a/suba (реклама), h2h/subh (канали), vh (заголовок відео), n1/n2/n3 (назви вкладок меню); "
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
+           "[[БАН: id або @username]] / [[РОЗБАН: id або @username]] — заблокувати чи розблокувати відвідувача (список відвідувачів дивись нижче, якщо він є). "
            "[[АНІМАЦІЯ: назви через кому]] — увімкнути анімації на сайті (замінює попередні), доступні: snow (сніг), stars (зірки що мерехтять), confetti (конфеті), embers (іскри вгору), glow (світіння карток), float (плавання карток), shimmer (блиск заголовка), pulse (пульс кнопок), rainbow (веселковий фон), bounce (підскок карток), neon (неонова обводка), shake (легка тряска кнопок); [[АНІМАЦІЯ: вимк]] — прибрати всі. Підбирай з цього списку під побажання власника. "
            "[[ВКЛАДКА: назва | текст]] — створити нову вкладку з текстом. Додавати новий товар з фото ти не можеш — скажи власнику зробити це кнопкою «＋» у режимі Developer. "
            "id товарів: " + ", ".join([b[0] for b in BASE_PRODUCTS] + [p["id"] for p in CUSTOM]) + ". Виконуй ТІЛЬКИ те, що власник прямо наказав; не вигадуй наказів. "
@@ -119,10 +122,58 @@ def ai_system(owner=False, uname="", mode="auto"):
         + gift + "\n\nТОВАРИ ТА ЦІНИ:\n" + "\n".join(lines)
         + (("\n\nДОДАТКОВІ ВКЛАДКИ МАГАЗИНУ:\n" + tabs) if tabs else "")
         + (("\n\nТЕКСТИ САЙТУ: " + texts) if texts else "")
+        + (("\n\nВІДВІДУВАЧІ (останні, видно тільки власнику): " + "; ".join(f"{uname_of(k)} id={k} {'ЗАБАНЕНО' if int(k) in BANNED else ''}".strip() for k, v in sorted(USERS.items(), key=lambda kv: -kv[1].get("l", 0))[:25])) if (owner and USERS) else "")
         + (("\n\nДОДАТКОВА ІНФОРМАЦІЯ ВІД ВЛАСНИКА (важливо, найвищий пріоритет):\n" + extra) if extra else ""))
 
 
 ANIMS = ["snow", "stars", "confetti", "embers", "glow", "float", "shimmer", "pulse", "rainbow", "bounce", "neon", "shake"]
+
+
+def uname_of(uid):
+    x = USERS.get(str(uid)) or {}
+    return ("@" + x["u"]) if x.get("u") else (x.get("n") or str(uid))
+
+
+def track_user(u):
+    """Remember a visitor. Saves immediately only for a new user."""
+    k = str(u["id"])
+    now = int(time.time())
+    x = USERS.get(k)
+    if x:
+        x["l"] = now
+        x["c"] = x.get("c", 0) + 1
+        x["n"] = (u.get("first_name", "") + " " + u.get("last_name", "")).strip()[:40] or x.get("n", "")
+        x["u"] = u.get("username", "") or x.get("u", "")
+        return False
+    if len(USERS) >= 300:
+        old = sorted((v["l"], kk) for kk, v in USERS.items() if int(kk) not in BANNED)
+        for _, kk in old[:20]:
+            USERS.pop(kk, None)
+    USERS[k] = {"n": (u.get("first_name", "") + " " + u.get("last_name", "")).strip()[:40], "u": u.get("username", ""), "f": now, "l": now, "c": 1}
+    return True
+
+
+def find_user(q):
+    q = q.strip().lstrip("@").lower()
+    if q.isdigit():
+        return int(q)
+    for k, v in USERS.items():
+        if (v.get("u") or "").lower() == q or (v.get("n") or "").lower() == q:
+            return int(k)
+    return None
+
+
+def do_ban(q, on):
+    uid = find_user(q)
+    if uid is None:
+        return "❌ Не знайшов користувача «" + q.strip()[:30] + "»"
+    if uid == ADMIN_ID:
+        return "❌ Себе банити не можна"
+    if on and uid not in BANNED:
+        BANNED.append(uid)
+    if not on and uid in BANNED:
+        BANNED.remove(uid)
+    return ("🚫 Забанено: " if on else "✅ Розбанено: ") + uname_of(uid)
 
 
 def ai_actions(text, owner):
@@ -206,6 +257,8 @@ def ai_actions(text, owner):
                             SOV[k] = int(mm.group(1))
                             ok_ = True
                     done.append("✅ Підписників змінено" if ok_ else "❌ Вкажи yt=число, tt=число")
+                elif m.upper().startswith(("БАН", "РОЗБАН")):
+                    done.append(do_ban(m.split(":", 1)[1], not m.upper().startswith("РОЗБАН")))
                 elif m.upper().startswith("АНІМАЦІЯ"):
                     val = m.split(":", 1)[1].strip().lower() if ":" in m else ""
                     if val.startswith(("вимк", "off", "нічого", "прибр", "забр")):
@@ -439,7 +492,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -470,6 +523,9 @@ def store_load():
             THEME.update(d.get("th", {}))
             TABS[:] = d.get("tb", [])
             WIN[:] = d.get("w", [])
+            USERS.clear()
+            USERS.update(d.get("us", {}))
+            BANNED[:] = d.get("bn", [])
             HIDE[:] = d.get("hd", [])
             SOV.clear()
             SOV.update(d.get("s", {}))
@@ -596,6 +652,42 @@ fetch("/admin/maint",{method:"POST",headers:{"Content-Type":"application/json"},
 </script></body></html>"""
 
 
+_PIDX = {"m": None, "b": None}
+
+
+def protected_index():
+    """index.html with scripts scrambled (base64 + runtime eval) and view-source/devtools shortcuts blocked.
+    Not real security (browsers must run the code) but hides it from casual viewing."""
+    import re, base64
+    try:
+        f = ROOT / "index.html"
+        mt = f.stat().st_mtime
+        if _PIDX["m"] == mt:
+            return _PIDX["b"]
+        h = f.read_text("utf-8")
+        h = re.sub(r"<!--(?!\[if).*?-->", "", h, flags=re.S)
+
+        def enc(m):
+            code = m.group(1)
+            if len(code) < 500:
+                return m.group(0)
+            raw = base64.b64encode(code.encode("utf-8")).decode()
+            chunks = "+".join('"' + raw[i:i + 90] + '"' for i in range(0, len(raw), 90))
+            return '<script>(0,eval)(new TextDecoder().decode(Uint8Array.from(atob(' + chunks + '),function(c){return c.charCodeAt(0)})))</script>'
+        h = re.sub(r"<script>(.*?)</script>", enc, h, flags=re.S)
+        guard = ('<script>(function(){var b=function(e){e.preventDefault()};'
+                 'document.addEventListener("contextmenu",b);'
+                 'document.addEventListener("keydown",function(e){var k=(e.key||"").toLowerCase();'
+                 'if(e.key==="F12"||((e.ctrlKey||e.metaKey)&&(k==="u"||k==="s"))||((e.ctrlKey||e.metaKey)&&e.shiftKey&&(k==="i"||k==="j"||k==="c"))){b(e)}});'
+                 'document.addEventListener("dragstart",b)})()</script>')
+        h = h.replace("<head>", "<head>" + guard, 1)
+        out = h.encode("utf-8")
+        _PIDX["m"], _PIDX["b"] = mt, out
+        return out
+    except Exception:
+        return None
+
+
 class H(SimpleHTTPRequestHandler):
     _cc = "no-cache, must-revalidate"
 
@@ -652,6 +744,16 @@ class H(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b)
             return
+        if path in ("/", "/index.html"):
+            b = protected_index()
+            if b:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(b)))
+                self.send_header("Cache-Control", "no-cache, must-revalidate")
+                self.end_headers()
+                self.wfile.write(b)
+                return
         if path == "/":
             self.path = "/index.html"
         elif not path.lower().endswith((".jpg", ".png", ".html")):
@@ -666,7 +768,7 @@ class H(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
-        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/ai"):
+        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/ai"):
             return self._admin(path)
         if path != "/order":
             return self._json({"ok": False}, 404)
@@ -677,6 +779,8 @@ class H(SimpleHTTPRequestHandler):
             user = valid_init_data(d.get("initData", ""))
             if user is None:
                 return self._json({"ok": False, "error": "bad signature"}, 403)
+            if user.get("id") in BANNED:
+                return self._json({"ok": False, "error": "Доступ заблоковано"}, 403)
             if not ADMIN_ID:
                 return self._json({"ok": False, "error": "ADMIN_ID not set"}, 500)
             uname = f"@{user['username']}" if user.get("username") else f"id {user.get('id')}"
@@ -701,6 +805,13 @@ class H(SimpleHTTPRequestHandler):
         if path == "/me":
             gift = None
             u = valid_init_data(d.get("initData", ""))
+            if u and not adm and u.get("id"):
+                with LOCK:
+                    isnew = track_user(u)
+                    if isnew:
+                        store_save()
+                if u["id"] in BANNED:
+                    return self._json({"admin": False, "maint": False, "gift": None, "banned": True})
             if u and not adm and u.get("id") and not MST["on"]:
                 new = None
                 with LOCK:
@@ -723,6 +834,8 @@ class H(SimpleHTTPRequestHandler):
             u = valid_init_data(d.get("initData", ""))
             if not u or not u.get("id"):
                 return self._json({"ok": False, "error": "Відкрий магазин через Telegram"}, 403)
+            if u["id"] in BANNED and not adm:
+                return self._json({"ok": False, "error": "Доступ заблоковано"}, 403)
             if not (AI_KEY or GEM_KEY):
                 return self._json({"ok": False, "error": "ШІ-помічник ще не підключений"}, 503)
             now = time.time()
@@ -752,6 +865,16 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({"ok": False, "error": "ШІ тимчасово недоступний. Напиши менеджеру @" + MANAGER + extra}, 502)
         if not adm:
             return self._json({"ok": False, "error": "forbidden"}, 403)
+        if path == "/admin/users":
+            with LOCK:
+                lst = sorted(USERS.items(), key=lambda kv: -kv[1].get("l", 0))
+                return self._json({"ok": True, "users": [dict(v, id=int(k), ban=int(k) in BANNED) for k, v in lst[:150]],
+                                   "total": len(USERS), "banned": len(BANNED)})
+        if path == "/admin/ban":
+            with LOCK:
+                msg = do_ban(str(d.get("id", "")), bool(d.get("on")))
+                store_save()
+            return self._json({"ok": not msg.startswith("❌"), "msg": msg, "error": msg})
         import base64, re
         with LOCK:
             if path == "/admin/add":
@@ -1039,6 +1162,16 @@ def poll():
                     MST["on"] = not MST["on"]
                     store_save()
                 tg("sendMessage", chat_id=chat, text="🛠 Технічні роботи: " + ("УВІМКНЕНО (магазин закритий)" if MST["on"] else "вимкнено (магазин відкритий)"))
+            elif txt.startswith(("/ban", "/unban")) and str(chat) == str(ADMIN_ID):
+                with LOCK:
+                    arg = txt.split(None, 1)[1] if " " in txt else ""
+                    msg = do_ban(arg, txt.startswith("/ban")) if arg else "Напиши: /ban id або /ban @username"
+                    store_save()
+                tg("sendMessage", chat_id=chat, text=msg)
+            elif txt.startswith("/users") and str(chat) == str(ADMIN_ID):
+                lst = sorted(USERS.items(), key=lambda kv: -kv[1].get("l", 0))[:40]
+                lines = [("🚫 " if int(k) in BANNED else "") + uname_of(k) + f" · id {k} · {v.get('c', 1)}×" for k, v in lst]
+                tg("sendMessage", chat_id=chat, text=f"👥 Відвідувачів: {len(USERS)}, забанено: {len(BANNED)}\n" + "\n".join(lines) + "\n\n/ban id · /unban id")
             elif txt.startswith("/gifts") and str(chat) == str(ADMIN_ID):
                 lines = [f"{i+1}. " + (("@" + w["username"]) if w.get("username") else w.get("name") or str(w["id"])) + f" (id {w['id']})" for i, w in enumerate(WIN)]
                 tg("sendMessage", chat_id=chat, text=f"🎁 Подарункові таблички: {len(WIN)} з {GIFT_TOTAL}\n" + ("\n".join(lines) or "поки нікого"))
