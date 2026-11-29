@@ -95,6 +95,7 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[НАЗВА: id=нова назва]]; [[ОПИС: id=новий опис]]; [[ПРИХОВАТИ: id]] / [[ПОКАЗАТИ: id]] — сховати чи показати товар; [[ВИДАЛИТИ: id]] — видалити доданий товар (вбудований тільки ховається); "
            "[[ТЕКСТ: ключ=новий текст]] — змінити текст сайту, ключі: h1 (головний заголовок), hp (опис під ним), kick (мітка над заголовком), logo (назва в шапці), h2c/subc (заголовок і підпис каталогу), h2a/suba (реклама), h2h/subh (канали), vh (заголовок відео), n1/n2/n3 (назви вкладок меню); "
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
+           "[[АНІМАЦІЯ: назви через кому]] — увімкнути анімації на сайті (замінює попередні), доступні: snow (сніг), stars (зірки що мерехтять), confetti (конфеті), embers (іскри вгору), glow (світіння карток), float (плавання карток), shimmer (блиск заголовка), pulse (пульс кнопок), rainbow (веселковий фон), bounce (підскок карток), neon (неонова обводка), shake (легка тряска кнопок); [[АНІМАЦІЯ: вимк]] — прибрати всі. Підбирай з цього списку під побажання власника. "
            "[[ВКЛАДКА: назва | текст]] — створити нову вкладку з текстом. Додавати новий товар з фото ти не можеш — скажи власнику зробити це кнопкою «＋» у режимі Developer. "
            "id товарів: " + ", ".join([b[0] for b in BASE_PRODUCTS] + [p["id"] for p in CUSTOM]) + ". Виконуй ТІЛЬКИ те, що власник прямо наказав; не вигадуй наказів. "
            if owner else
@@ -119,6 +120,9 @@ def ai_system(owner=False, uname="", mode="auto"):
         + (("\n\nДОДАТКОВІ ВКЛАДКИ МАГАЗИНУ:\n" + tabs) if tabs else "")
         + (("\n\nТЕКСТИ САЙТУ: " + texts) if texts else "")
         + (("\n\nДОДАТКОВА ІНФОРМАЦІЯ ВІД ВЛАСНИКА (важливо, найвищий пріоритет):\n" + extra) if extra else ""))
+
+
+ANIMS = ["snow", "stars", "confetti", "embers", "glow", "float", "shimmer", "pulse", "rainbow", "bounce", "neon", "shake"]
 
 
 def ai_actions(text, owner):
@@ -202,6 +206,18 @@ def ai_actions(text, owner):
                             SOV[k] = int(mm.group(1))
                             ok_ = True
                     done.append("✅ Підписників змінено" if ok_ else "❌ Вкажи yt=число, tt=число")
+                elif m.upper().startswith("АНІМАЦІЯ"):
+                    val = m.split(":", 1)[1].strip().lower() if ":" in m else ""
+                    if val.startswith(("вимк", "off", "нічого", "прибр", "забр")):
+                        THEME.pop("an", None)
+                        done.append("✅ Анімації вимкнено")
+                    else:
+                        al = [x for x in ANIMS if x in re.split(r"[\s,;+]+", val)]
+                        if not al:
+                            done.append("❌ Невідома анімація. Є: " + ", ".join(ANIMS))
+                        else:
+                            THEME["an"] = al
+                            done.append("✅ Анімації: " + ", ".join(al))
                 elif m.upper().startswith("ТЕХРОБОТИ"):
                     on = m.split(":", 1)[1].strip().lower().startswith(("увім", "on", "так"))
                     MST["on"] = on
@@ -558,7 +574,7 @@ def catalog_state():
     ads = [{"id": a["id"], "title": a["title"], "desc": a.get("desc", ""), "url": a["url"],
             "img": ("photo?id=" + a["photo"]) if a.get("photo") else ""} for a in ADS]
     return {"items": items, "ov": OV, "ads": ads, "maint": MST["on"], "tabs": [{"id": t["id"], "title": t["title"], "blocks": [dict(b, img=("photo?id=" + b["photo"]) if b.get("photo") else "") for b in t["blocks"]]} for t in TABS], "hide": HIDE, "videos": VIDS, "stats": stats_now(), "texts": TXT,
-            "theme": {"bg": ("photo?id=" + THEME["bg"]) if THEME.get("bg") else "", "dim": THEME.get("dim"), "a": THEME.get("a"), "b": THEME.get("b")}}
+            "theme": {"an": THEME.get("an", []), "bg": ("photo?id=" + THEME["bg"]) if THEME.get("bg") else "", "dim": THEME.get("dim"), "a": THEME.get("a"), "b": THEME.get("b")}}
 
 
 MAINT_TEXT = "🛠 Технічні роботи\n\nМагазин тимчасово закритий. Скоро повернемось — дякуємо за терпіння!"
@@ -830,7 +846,10 @@ class H(SimpleHTTPRequestHandler):
                     return self._json({"ok": False, "error": "Не вдалось зберегти (забагато змін)"}, 500)
             elif path == "/admin/theme":
                 if d.get("reset"):
+                    _an = THEME.get("an")
                     THEME.clear()
+                    if _an:
+                        THEME["an"] = _an
                 else:
                     if d.get("nobg"):
                         THEME.pop("bg", None)
