@@ -33,7 +33,31 @@ WIN = []    # gift winners [{id,name,username,ts}]
 AI_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 AI_MODEL = os.environ.get("AI_MODEL", "claude-haiku-5-5").strip()
 GEM_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
-GEM_MODELS = [m for m in [os.environ.get("GEMINI_MODEL", "").strip(), "gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"] if m]
+GEM_MODELS = [m for m in [os.environ.get("GEMINI_MODEL", "").strip(), "gemini-3.8-flash", "gemini-3-flash", "gemini-2.5-flash", "gemini-2.5-flash-lite"] if m]
+_gm = {"t": 0, "m": []}
+
+
+def gemini_models():
+    """Ask Google which flash models this key can use (cached 1h), newest first."""
+    import re
+    if time.time() - _gm["t"] < 3600 and _gm["m"]:
+        return _gm["m"]
+    try:
+        req = urllib.request.Request("https://generativelanguage.googleapis.com/v1beta/models?pageSize=200", headers={"x-goog-api-key": GEM_KEY})
+        with urllib.request.urlopen(req, timeout=20) as r:
+            j = json.load(r)
+        names = [m["name"].split("/", 1)[1] for m in j.get("models", [])
+                 if "generateContent" in m.get("supportedGenerationMethods", []) and "flash" in m["name"]
+                 and not re.search(r"image|tts|audio|live|thinking|exp|preview|vision|embed|robotics|computer", m["name"])]
+        def ver(n):
+            v = re.search(r"gemini-(\d+(?:\.\d+)?)", n)
+            return (-float(v.group(1)) if v else 0, "lite" in n, len(n))
+        names.sort(key=ver)
+        if names:
+            _gm["t"], _gm["m"] = time.time(), names
+    except Exception as e:
+        print("gemini list error", e)
+    return _gm["m"]
 AI_RATE = {}   # user id -> [timestamps]
 BASE_PRODUCTS = [("plate", "Табличка HST", 300, "Номерна табличка команди HST"),
                  ("vst", "Табличка VST Vinnitsa Stunt Team", 300, "Номерна табличка VST · Vinnitsa Stunt Team (чорна з білим написом)"),
@@ -215,7 +239,12 @@ def gemini_reply(history, owner=False, uname=""):
                        "contents": [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]} for m in history],
                        "generationConfig": {"maxOutputTokens": 500, "temperature": 0.4}}).encode()
     last = None
-    for model in GEM_MODELS:
+    models = []
+    for m in [GEM_MODELS[0] if os.environ.get("GEMINI_MODEL", "").strip() else None] + gemini_models()[:4] + GEM_MODELS:
+        if m and m not in models:
+            models.append(m)
+    errs = []
+    for model in models[:7]:
         req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body,
                                      {"x-goog-api-key": GEM_KEY, "content-type": "application/json"})
         try:
@@ -230,13 +259,14 @@ def gemini_reply(history, owner=False, uname=""):
             msg = e.read()[:300].decode("utf-8", "ignore")
             print("gemini", model, e.code, msg)
             last = RuntimeError(f"Gemini {model} {e.code}: {msg}")
+            errs.append(f"{model} {e.code}")
             if e.code in (400, 404, 429, 500, 503) and not ("API key" in msg and e.code == 400):
                 continue
             raise last
         except Exception as e:
             print("gemini", model, "error", e)
             last = RuntimeError(f"Gemini {model}: {e}")
-    raise last or RuntimeError("no model")
+    raise RuntimeError(f"{last}  [пробував: {', '.join(errs)}]" if last else "no model")
 
 
 def ai_reply(history, owner=False, uname=""):
