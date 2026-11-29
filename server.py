@@ -99,6 +99,7 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[ТЕКСТ: ключ=новий текст]] — змінити текст сайту, ключі: h1 (головний заголовок), hp (опис під ним), kick (мітка над заголовком), logo (назва в шапці), h2c/subc (заголовок і підпис каталогу), h2a/suba (реклама), h2h/subh (канали), vh (заголовок відео), n1/n2/n3 (назви вкладок меню); "
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
            "НЕ пиши, що наказ виконано, — результат додасть система після твоєї відповіді; просто став мітку й коротко скажи «Виконую». "
+           "[[ЗАХИСТ: увімк]] / [[ЗАХИСТ: вимк]] — антивірус-протокол сайту (ліміти запитів, блок сканерів і спаму, перевірка замовлень); за замовчуванням увімкнений. "
            "[[БАН: id або @username]] / [[РОЗБАН: id або @username]] — заблокувати чи розблокувати відвідувача (список відвідувачів дивись нижче, якщо він є). "
            "[[АНІМАЦІЯ: назви через кому]] — увімкнути анімації на сайті (замінює попередні), доступні: snow (сніг), stars (зірки що мерехтять), confetti (конфеті), embers (іскри вгору), glow (світіння карток), float (плавання карток), shimmer (блиск заголовка), pulse (пульс кнопок), rainbow (веселковий фон), bounce (підскок карток), neon (неонова обводка), shake (легка тряска кнопок); [[АНІМАЦІЯ: вимк]] — прибрати всі. Підбирай з цього списку під побажання власника. "
            "[[ВКЛАДКА: назва | текст]] — створити нову вкладку з текстом. Додавати новий товар з фото ти не можеш — скажи власнику зробити це кнопкою «＋» у режимі Developer. "
@@ -271,6 +272,9 @@ def ai_actions(text, owner):
                             SOV[k] = int(mm.group(1))
                             ok_ = True
                     done.append("✅ Підписників змінено" if ok_ else "❌ Вкажи yt=число, tt=число")
+                elif m.upper().startswith("ЗАХИСТ"):
+                    SHIELD["on"] = not m.split(":", 1)[-1].strip().lower().startswith(("вимк", "off", "ні"))
+                    done.append("🛡 Захист " + ("УВІМКНЕНО" if SHIELD["on"] else "вимкнено"))
                 elif m.upper().startswith(("БАН", "РОЗБАН")):
                     done.append(do_ban(m.split(":", 1)[1], not m.upper().startswith("РОЗБАН")))
                 elif m.upper().startswith("АНІМАЦІЯ"):
@@ -508,7 +512,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -543,6 +547,7 @@ def store_load():
             USERS.update(d.get("us", {}))
             BANNED[:] = d.get("bn", [])
             BANNED_U[:] = d.get("bu", [])
+            SHIELD["on"] = bool(d.get("sh", 1))
             for w in WIN:  # earlier visitors we still know about: gift winners
                 if str(w["id"]) not in USERS:
                     USERS[str(w["id"])] = {"n": w.get("name", ""), "u": w.get("username", ""), "f": w.get("ts", 0), "l": w.get("ts", 0), "c": 1}
@@ -672,6 +677,48 @@ fetch("/admin/maint",{method:"POST",headers:{"Content-Type":"application/json"},
 </script></body></html>"""
 
 
+SHIELD = {"on": True, "blocked": 0, "last": 0}
+_HITS = {}      # (ip, kind) -> [timestamps]
+_STRIKES = {}   # ip -> count
+_JAIL = {}      # ip -> until ts
+_BADPATH = ("..", ".env", ".git", "wp-", ".php", "phpmyadmin", "cgi-bin", "/etc/", "passwd", "config.", ".sql", ".bak", "server.py", ".py")
+
+
+def shield_check(ip, kind, path=""):
+    """Anti-abuse protocol. Returns None if OK, else (http_code, reason)."""
+    if not SHIELD["on"]:
+        return None
+    now = time.time()
+    with LOCK:
+        if _JAIL.get(ip, 0) > now:
+            SHIELD["blocked"] += 1
+            return (429, "jail")
+        if kind == "get" and any(b in path.lower() for b in _BADPATH):
+            bad = True
+        else:
+            bad = False
+            lim, win = {"get": (240, 60), "post": (90, 60), "order": (5, 600)}.get(kind, (90, 60))
+            h = [t for t in _HITS.get((ip, kind), []) if now - t < win]
+            h.append(now)
+            _HITS[(ip, kind)] = h
+            if len(_HITS) > 5000:
+                _HITS.clear()
+            bad = len(h) > lim
+        if bad:
+            c = _STRIKES.get(ip, 0) + 1
+            _STRIKES[ip] = c
+            SHIELD["blocked"] += 1
+            if c >= 5:
+                _JAIL[ip] = now + 900
+                _STRIKES[ip] = 0
+                if now - SHIELD["last"] > 600:
+                    SHIELD["last"] = now
+                    threading.Thread(target=tg, kwargs=dict(method="sendMessage", chat_id=ADMIN_ID,
+                        text="🛡 Захист: заблокував на 15 хв підозрілу активність з адреси " + ip[:40] + " (забагато запитів/сканування). Все під контролем."), daemon=True).start()
+            return (429 if kind != "get" or not any(b in path.lower() for b in _BADPATH) else 404, "rate")
+    return None
+
+
 _PIDX = {"m": None, "b": None}
 
 
@@ -718,6 +765,8 @@ class H(SimpleHTTPRequestHandler):
         pass
 
     def end_headers(self):
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("Cache-Control", self._cc)
         super().end_headers()
 
@@ -729,8 +778,15 @@ class H(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(b)
 
+    def _ip(self):
+        xf = self.headers.get("X-Forwarded-For", "")
+        return (xf.split(",")[0].strip() or self.client_address[0])[:60]
+
     def do_GET(self):
         path = self.path.split("?")[0]
+        sh = shield_check(self._ip(), "get", path)
+        if sh:
+            return self._json({"ok": False}, sh[0])
         if path == "/video":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             return self._json({"title": video_title((q.get("id") or [""])[0])})
@@ -788,6 +844,14 @@ class H(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
+        sh = shield_check(self._ip(), "order" if path == "/order" else "post")
+        if sh:
+            return self._json({"ok": False, "error": "Забагато запитів. Спробуй трохи пізніше."}, sh[0])
+        try:
+            if int(self.headers.get("Content-Length", 0)) > 6_000_000:
+                return self._json({"ok": False, "error": "too big"}, 413)
+        except ValueError:
+            return self._json({"ok": False}, 400)
         if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/ai"):
             return self._admin(path)
         if path != "/order":
@@ -803,6 +867,14 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({"ok": False, "error": "Доступ заблоковано"}, 403)
             if not ADMIN_ID:
                 return self._json({"ok": False, "error": "ADMIN_ID not set"}, 500)
+            try:
+                qty, total = int(d.get("qty", 1)), int(d.get("total", 0))
+            except (TypeError, ValueError):
+                return self._json({"ok": False, "error": "Некоректне замовлення"}, 400)
+            if not (1 <= qty <= 100) or not (0 <= total <= 1_000_000):
+                return self._json({"ok": False, "error": "Некоректне замовлення"}, 400)
+            for k_ in ("product", "name", "phone", "payment", "delivery", "np", "note"):
+                d[k_] = str(d.get(k_) or "")[:300]
             uname = f"@{user['username']}" if user.get("username") else f"id {user.get('id')}"
             text = ("🛒 <b>Нове замовлення</b>\n\n"
                     f"Товар: {esc(d.get('product'))}\nКількість: {int(d.get('qty', 1))}\n"
@@ -1187,6 +1259,12 @@ def poll():
                     MST["on"] = not MST["on"]
                     store_save()
                 tg("sendMessage", chat_id=chat, text="🛠 Технічні роботи: " + ("УВІМКНЕНО (магазин закритий)" if MST["on"] else "вимкнено (магазин відкритий)"))
+            elif txt.startswith(("/shield", "/antivirus")) and str(chat) == str(ADMIN_ID):
+                with LOCK:
+                    if " " in txt:
+                        SHIELD["on"] = not txt.split(None, 1)[1].lower().startswith(("off", "вимк"))
+                        store_save()
+                tg("sendMessage", chat_id=chat, text=f"🛡 Антивірус-протокол: {'УВІМКНЕНО' if SHIELD['on'] else 'вимкнено'}\nВідбито атак/спаму: {SHIELD['blocked']}\nЗараз у блокуванні адрес: {sum(1 for v in _JAIL.values() if v > time.time())}\n\n/shield off — вимкнути, /shield on — увімкнути")
             elif txt.startswith(("/ban", "/unban")) and str(chat) == str(ADMIN_ID):
                 with LOCK:
                     arg = txt.split(None, 1)[1] if " " in txt else ""
