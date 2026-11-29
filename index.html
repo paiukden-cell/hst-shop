@@ -821,7 +821,7 @@ function openAi(){
   const log=$("#aiLog"); const add=(t,c)=>{ const d=document.createElement("div"); d.className="aim "+c; d.textContent=t; log.appendChild(d); log.scrollTop=log.scrollHeight; return d; };
   if(!AIH.length) add("Привіт! Я помічник магазину VST. Чим допомогти?","bot"); else AIH.forEach(m=>add(m.text,m.role==="user"?"me":"bot"));
   const send=async()=>{ const v=$("#aiIn").value.trim(); if(!v) return; $("#aiIn").value=""; add(v,"me"); AIH.push({role:"user",text:v});
-    const w=add("…","bot"); $("#aiSend").disabled=true; const j=await post("ai",{history:AIH.slice(-10)}); $("#aiSend").disabled=false;
+    const w=add("…","bot"); $("#aiSend").disabled=true; const j=await Promise.race([post("ai",{history:AIH.slice(-10)}),new Promise(r=>setTimeout(()=>r({ok:false,error:"ШІ не встиг відповісти. Спробуй ще раз."}),14000))]); $("#aiSend").disabled=false;
     if(j.ok){ w.textContent=j.text; AIH.push({role:"assistant",text:j.text}); if(j.refresh) fetch("products").then(r=>r.json()).then(x=>{ if(x&&x.items) applyState(x); }).catch(()=>{}); } else{ w.textContent=j.error||"Не вдалось отримати відповідь. Спробуй ще раз або напиши менеджеру."; AIH.pop(); } log.scrollTop=log.scrollHeight; };
   $("#aiSend").onclick=send; $("#aiIn").onkeydown=e=>{ if(e.key==="Enter") send(); };
   const cfg=$("#aiCfg"); if(cfg) cfg.onclick=()=>openText("aiinfo",{dataset:{def:""},textContent:""});

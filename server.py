@@ -235,38 +235,53 @@ def ai_actions(text, owner):
 
 
 def gemini_reply(history, owner=False, uname=""):
-    body = json.dumps({"systemInstruction": {"parts": [{"text": ai_system(owner, uname)}]},
-                       "contents": [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]} for m in history],
-                       "generationConfig": {"maxOutputTokens": 500, "temperature": 0.4}}).encode()
-    last = None
-    models = []
-    for m in [GEM_MODELS[0] if os.environ.get("GEMINI_MODEL", "").strip() else None] + gemini_models()[:4] + GEM_MODELS:
-        if m and m not in models:
-            models.append(m)
-    errs = []
-    for model in models[:7]:
+    t0 = time.time()
+    sysmsg = ai_system(owner, uname)
+    contents = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]} for m in history]
+
+    def call(model, think):
+        gc = {"maxOutputTokens": 700, "temperature": 0.4}
+        if think:
+            gc["thinkingConfig"] = {"thinkingBudget": 0}
+        body = json.dumps({"systemInstruction": {"parts": [{"text": sysmsg}]}, "contents": contents, "generationConfig": gc}).encode()
         req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body,
                                      {"x-goog-api-key": GEM_KEY, "content-type": "application/json"})
-        try:
-            with urllib.request.urlopen(req, timeout=40) as r:
-                j = json.load(r)
-            parts = (j.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
-            txt = "".join(p.get("text", "") for p in parts).strip()
-            if txt:
-                return txt
-            last = RuntimeError(f"Gemini {model}: порожня відповідь ({str(j.get('promptFeedback') or j.get('candidates'))[:150]})")
-        except urllib.error.HTTPError as e:
-            msg = e.read()[:300].decode("utf-8", "ignore")
-            print("gemini", model, e.code, msg)
-            last = RuntimeError(f"Gemini {model} {e.code}: {msg}")
-            errs.append(f"{model} {e.code}")
-            if e.code in (400, 404, 429, 500, 503) and not ("API key" in msg and e.code == 400):
-                continue
-            raise last
-        except Exception as e:
-            print("gemini", model, "error", e)
-            last = RuntimeError(f"Gemini {model}: {e}")
-    raise RuntimeError(f"{last}  [пробував: {', '.join(errs)}]" if last else "no model")
+        with urllib.request.urlopen(req, timeout=max(2.0, 9.3 - (time.time() - t0))) as r:
+            j = json.load(r)
+        parts = (j.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+        return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip(), j
+
+    tried, errs = [], []
+    queue = [os.environ.get("GEMINI_MODEL", "").strip(), "gemini-3.8-flash"]
+    expanded = False
+    while queue and time.time() - t0 < 8.5:
+        model = queue.pop(0)
+        if not model or model in tried:
+            continue
+        tried.append(model)
+        for think in (True, False):
+            try:
+                txt, j = call(model, think)
+                if txt:
+                    print("gemini ok", model, round(time.time() - t0, 1), "s")
+                    return txt
+                errs.append(f"{model}: порожня відповідь")
+                break
+            except urllib.error.HTTPError as e:
+                msg = e.read()[:300].decode("utf-8", "ignore")
+                print("gemini", model, e.code, msg)
+                if e.code == 400 and think and "hink" in msg:
+                    continue          # model does not support thinkingBudget -> retry without it
+                errs.append(f"{model} {e.code}: {msg[:120]}")
+                break
+            except Exception as e:
+                print("gemini", model, "error", e)
+                errs.append(f"{model}: {e}")
+                break
+        if not queue and not expanded:
+            expanded = True
+            queue = gemini_models()[:3] + GEM_MODELS
+    raise RuntimeError("Gemini не відповів. " + " | ".join(errs)[:320] + f" (пробував: {', '.join(tried)})")
 
 
 def ai_reply(history, owner=False, uname=""):
