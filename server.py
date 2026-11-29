@@ -235,53 +235,60 @@ def ai_actions(text, owner):
 
 
 def gemini_reply(history, owner=False, uname=""):
+    """Ask several Gemini models in parallel, return the first good answer (free models are often overloaded)."""
+    import concurrent.futures as cf
     t0 = time.time()
     sysmsg = ai_system(owner, uname)
     contents = [{"role": "model" if m["role"] == "assistant" else "user", "parts": [{"text": m["content"]}]} for m in history]
 
-    def call(model, think):
-        gc = {"maxOutputTokens": 700, "temperature": 0.4}
-        if think:
-            gc["thinkingConfig"] = {"thinkingBudget": 0}
-        body = json.dumps({"systemInstruction": {"parts": [{"text": sysmsg}]}, "contents": contents, "generationConfig": gc}).encode()
-        req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body,
-                                     {"x-goog-api-key": GEM_KEY, "content-type": "application/json"})
-        with urllib.request.urlopen(req, timeout=max(2.0, 9.3 - (time.time() - t0))) as r:
-            j = json.load(r)
-        parts = (j.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
-        return "".join(p.get("text", "") for p in parts if not p.get("thought")).strip(), j
-
-    tried, errs = [], []
-    queue = [os.environ.get("GEMINI_MODEL", "").strip(), "gemini-3.8-flash"]
-    expanded = False
-    while queue and time.time() - t0 < 8.5:
-        model = queue.pop(0)
-        if not model or model in tried:
-            continue
-        tried.append(model)
+    def call(model):
         for think in (True, False):
+            gc = {"maxOutputTokens": 700, "temperature": 0.4}
+            if think:
+                gc["thinkingConfig"] = {"thinkingBudget": 0}
+            body = json.dumps({"systemInstruction": {"parts": [{"text": sysmsg}]}, "contents": contents, "generationConfig": gc}).encode()
+            req = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent", body,
+                                         {"x-goog-api-key": GEM_KEY, "content-type": "application/json"})
             try:
-                txt, j = call(model, think)
+                with urllib.request.urlopen(req, timeout=max(2.0, 9.0 - (time.time() - t0))) as r:
+                    j = json.load(r)
+                parts = (j.get("candidates") or [{}])[0].get("content", {}).get("parts", [])
+                txt = "".join(p.get("text", "") for p in parts if not p.get("thought")).strip()
                 if txt:
-                    print("gemini ok", model, round(time.time() - t0, 1), "s")
-                    return txt
-                errs.append(f"{model}: порожня відповідь")
-                break
+                    return model, txt
+                raise RuntimeError("порожня відповідь")
             except urllib.error.HTTPError as e:
-                msg = e.read()[:300].decode("utf-8", "ignore")
-                print("gemini", model, e.code, msg)
+                msg = e.read()[:200].decode("utf-8", "ignore")
                 if e.code == 400 and think and "hink" in msg:
-                    continue          # model does not support thinkingBudget -> retry without it
-                errs.append(f"{model} {e.code}: {msg[:120]}")
-                break
+                    continue
+                raise RuntimeError(f"{e.code} {msg[:80]}")
+        raise RuntimeError("помилка")
+
+    disc = gemini_models()
+    lite = [m for m in disc if "lite" in m]
+    full = [m for m in disc if "lite" not in m]
+    cands = []
+    for m in [os.environ.get("GEMINI_MODEL", "").strip()] + lite[:1] + full[:2] + ["gemini-2.5-flash-lite", "gemini-3.8-flash", "gemini-2.5-flash"] + lite[1:] + full[2:]:
+        if m and m not in cands:
+            cands.append(m)
+    cands = cands[:4]
+    errs = []
+    ex = cf.ThreadPoolExecutor(max_workers=len(cands))
+    futs = {ex.submit(call, m): m for m in cands}
+    try:
+        for f in cf.as_completed(futs, timeout=9.5):
+            try:
+                model, txt = f.result()
+                print("gemini ok", model, round(time.time() - t0, 1), "s")
+                return txt
             except Exception as e:
-                print("gemini", model, "error", e)
-                errs.append(f"{model}: {e}")
-                break
-        if not queue and not expanded:
-            expanded = True
-            queue = gemini_models()[:3] + GEM_MODELS
-    raise RuntimeError("Gemini не відповів. " + " | ".join(errs)[:320] + f" (пробував: {', '.join(tried)})")
+                errs.append(f"{futs[f]}: {e}")
+    except cf.TimeoutError:
+        errs.append("час вийшов")
+    finally:
+        ex.shutdown(wait=False, cancel_futures=True)
+    print("gemini fail", errs)
+    raise RuntimeError("Gemini перевантажений. " + " | ".join(errs)[:300])
 
 
 def ai_reply(history, owner=False, uname=""):
@@ -1022,5 +1029,7 @@ def poll():
 
 if __name__ == "__main__":
     store_load()
+    if GEM_KEY:
+        threading.Thread(target=gemini_models, daemon=True).start()
     threading.Thread(target=poll, daemon=True).start()
     ThreadingHTTPServer(("0.0.0.0", int(os.environ.get("PORT", 8080))), H).serve_forever()
