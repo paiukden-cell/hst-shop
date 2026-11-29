@@ -355,6 +355,9 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
 .gcnt{font-size:11px;letter-spacing:2px;color:var(--muted);margin-bottom:16px}
 #aiFab{position:fixed;left:14px;bottom:14px;z-index:60;width:50px;height:50px;border-radius:16px;border:1px solid var(--line);background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:22px;box-shadow:0 8px 24px rgba(0,0,0,.4)}
 #aiFab[hidden],body:has(#sheet.on) #aiFab{display:none}
+.aimodes{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.aimodes::-webkit-scrollbar{display:none}
+.aimd{flex:none;text-align:left;padding:9px 13px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--text);display:flex;flex-direction:column;gap:2px;min-width:118px}
+.aimd b{font-size:13px}.aimd span{font-size:10.5px;color:var(--muted)}.aimd.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}.aimd.lk{opacity:.6}
 .aichat{height:46vh;overflow:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
 .aim{max-width:85%;padding:10px 13px;border-radius:16px;line-height:1.4;font-size:14px;white-space:pre-wrap}
 .aim.bot{background:var(--card2);align-self:flex-start;border-bottom-left-radius:4px}.aim.me{background:var(--accent);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
@@ -811,18 +814,20 @@ function showGift(g){
   d.querySelector(".gx").onclick=()=>d.remove(); d.onclick=e=>{ if(e.target===d) d.remove(); };
   d.querySelector("#gMgr").onclick=()=>open_(CFG.manager?`https://t.me/${CFG.manager}`:"");
 }
-let AIH=[];
+let AIH=[], AIM="auto";
 function syncAi(){ const b=document.getElementById("aiFab"); if(b) b.hidden=!(CFG.ai||A()); }
 function openAi(){
   $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Помічник VST</h3><div class="sum">Питай про товари, ціни, наявність і доставку.</div>
+  <div class="aimodes" id="aiModes">${[["auto","Авто","Підлаштовується під запит"],["shop","Покупки","Допоможе обрати й замовити"],["deep","Детально","Розгорнуті відповіді"]].concat(A()?[["manage","Керування","Накази власника"]]:[["lock","🔒 Керування","Тільки для власника"]]).map(m=>`<button type="button" class="aimd ${m[0]===AIM?"on":""} ${m[0]==="lock"?"lk":""}" data-m="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join("")}</div>
   <div class="aichat" id="aiLog"></div><div class="airow"><input id="aiIn" maxlength="500" placeholder="Твоє питання…"><button class="btn" id="aiSend">➤</button></div>
   ${A()?'<button class="adm-b" id="aiCfg" style="margin-top:10px;width:100%">Інформація для ШІ (Developer)</button>':""}`;
   $("#sheet").classList.add("on");
   const log=$("#aiLog"); const add=(t,c)=>{ const d=document.createElement("div"); d.className="aim "+c; d.textContent=t; log.appendChild(d); log.scrollTop=log.scrollHeight; return d; };
   if(!AIH.length) add("Привіт! Я помічник магазину VST. Чим допомогти?","bot"); else AIH.forEach(m=>add(m.text,m.role==="user"?"me":"bot"));
   const send=async()=>{ const v=$("#aiIn").value.trim(); if(!v) return; $("#aiIn").value=""; add(v,"me"); AIH.push({role:"user",text:v});
-    const w=add("…","bot"); $("#aiSend").disabled=true; const j=await Promise.race([post("ai",{history:AIH.slice(-10)}),new Promise(r=>setTimeout(()=>r({ok:false,error:"ШІ не встиг відповісти. Спробуй ще раз."}),14000))]); $("#aiSend").disabled=false;
+    const w=add("…","bot"); $("#aiSend").disabled=true; const j=await Promise.race([post("ai",{history:AIH.slice(-10),mode:AIM}),new Promise(r=>setTimeout(()=>r({ok:false,error:"ШІ не встиг відповісти. Спробуй ще раз."}),AIM==="deep"?19000:14000))]); $("#aiSend").disabled=false;
     if(j.ok){ w.textContent=j.text; AIH.push({role:"assistant",text:j.text}); if(j.refresh) fetch("products").then(r=>r.json()).then(x=>{ if(x&&x.items) applyState(x); }).catch(()=>{}); } else{ w.textContent=j.error||"Не вдалось отримати відповідь. Спробуй ще раз або напиши менеджеру."; AIH.pop(); } log.scrollTop=log.scrollHeight; };
+  $("#aiModes").onclick=e=>{ const b=e.target.closest(".aimd"); if(!b) return; if(b.dataset.m==="lock"){ if(tg&&tg.showAlert) tg.showAlert("Режим «Керування» доступний тільки власнику магазину."); return; } AIM=b.dataset.m; document.querySelectorAll(".aimd").forEach(x=>x.classList.toggle("on",x===b)); };
   $("#aiSend").onclick=send; $("#aiIn").onkeydown=e=>{ if(e.key==="Enter") send(); };
   const cfg=$("#aiCfg"); if(cfg) cfg.onclick=()=>openText("aiinfo",{dataset:{def:""},textContent:""});
 }
