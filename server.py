@@ -8,7 +8,7 @@ Env vars:
   TIKTOK       TikTok link
   Only ADMIN_ID can add/edit/hide products from inside the Mini App (stored in a pinned message in his chat).
 """
-import hashlib, hmac, json, os, threading, time, urllib.parse, urllib.request
+import re, hashlib, hmac, json, os, threading, time, urllib.parse, urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -30,6 +30,7 @@ VIDS = [dict(v) for v in VID_DEFAULT]
 TXT = {}   # edited texts {key: text}
 THEME = {}  # {"bg": file_id, "dim": 0-90, "a": "#hex", "b": "#hex"}
 USERS = {}   # id(str) -> {"n","u","f","l","c"}
+BANNED_U = []  # banned usernames (lowercase) not yet seen
 BANNED = []  # banned telegram ids
 WIN = []    # gift winners [{id,name,username,ts}]
 AI_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
@@ -97,6 +98,7 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[НАЗВА: id=нова назва]]; [[ОПИС: id=новий опис]]; [[ПРИХОВАТИ: id]] / [[ПОКАЗАТИ: id]] — сховати чи показати товар; [[ВИДАЛИТИ: id]] — видалити доданий товар (вбудований тільки ховається); "
            "[[ТЕКСТ: ключ=новий текст]] — змінити текст сайту, ключі: h1 (головний заголовок), hp (опис під ним), kick (мітка над заголовком), logo (назва в шапці), h2c/subc (заголовок і підпис каталогу), h2a/suba (реклама), h2h/subh (канали), vh (заголовок відео), n1/n2/n3 (назви вкладок меню); "
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
+           "НЕ пиши, що наказ виконано, — результат додасть система після твоєї відповіді; просто став мітку й коротко скажи «Виконую». "
            "[[БАН: id або @username]] / [[РОЗБАН: id або @username]] — заблокувати чи розблокувати відвідувача (список відвідувачів дивись нижче, якщо він є). "
            "[[АНІМАЦІЯ: назви через кому]] — увімкнути анімації на сайті (замінює попередні), доступні: snow (сніг), stars (зірки що мерехтять), confetti (конфеті), embers (іскри вгору), glow (світіння карток), float (плавання карток), shimmer (блиск заголовка), pulse (пульс кнопок), rainbow (веселковий фон), bounce (підскок карток), neon (неонова обводка), shake (легка тряска кнопок); [[АНІМАЦІЯ: вимк]] — прибрати всі. Підбирай з цього списку під побажання власника. "
            "[[ВКЛАДКА: назва | текст]] — створити нову вкладку з текстом. Додавати новий товар з фото ти не можеш — скажи власнику зробити це кнопкою «＋» у режимі Developer. "
@@ -138,6 +140,11 @@ def track_user(u):
     """Remember a visitor. Saves immediately only for a new user."""
     k = str(u["id"])
     now = int(time.time())
+    un = (u.get("username") or "").lower()
+    if un and un in BANNED_U:
+        BANNED_U.remove(un)
+        if u["id"] not in BANNED:
+            BANNED.append(u["id"])
     x = USERS.get(k)
     if x:
         x["l"] = now
@@ -166,6 +173,13 @@ def find_user(q):
 def do_ban(q, on):
     uid = find_user(q)
     if uid is None:
+        un = q.strip().lstrip("@").lower()
+        if re.fullmatch(r"[a-z0-9_]{4,32}", un):
+            if on and un not in BANNED_U:
+                BANNED_U.append(un)
+            if not on and un in BANNED_U:
+                BANNED_U.remove(un)
+            return ("🚫 @" + un + " ще не заходив — заблокую, щойно відкриє магазин") if on else ("✅ @" + un + " прибрано зі списку блокування")
         return "❌ Не знайшов користувача «" + q.strip()[:30] + "»"
     if uid == ADMIN_ID:
         return "❌ Себе банити не можна"
@@ -306,6 +320,8 @@ def ai_actions(text, owner):
             except Exception:
                 done.append("❌ Не вдалось виконати наказ")
         store_save()
+    if any(x.startswith("❌") for x in done):
+        return "\n".join(done)
     return (clean + "\n\n" + "\n".join(done)).strip()
 
 
@@ -492,7 +508,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -526,6 +542,10 @@ def store_load():
             USERS.clear()
             USERS.update(d.get("us", {}))
             BANNED[:] = d.get("bn", [])
+            BANNED_U[:] = d.get("bu", [])
+            for w in WIN:  # earlier visitors we still know about: gift winners
+                if str(w["id"]) not in USERS:
+                    USERS[str(w["id"])] = {"n": w.get("name", ""), "u": w.get("username", ""), "f": w.get("ts", 0), "l": w.get("ts", 0), "c": 1}
             HIDE[:] = d.get("hd", [])
             SOV.clear()
             SOV.update(d.get("s", {}))
@@ -1157,6 +1177,11 @@ def poll():
             m = u.get("message") or {}
             txt = (m.get("text") or "").strip()
             chat = m.get("chat", {}).get("id")
+            fr = m.get("from") or {}
+            if fr.get("id") and not fr.get("is_bot") and str(fr["id"]) != str(ADMIN_ID):
+                with LOCK:
+                    if track_user(fr):
+                        store_save()
             if txt.startswith("/maint") and str(chat) == str(ADMIN_ID):
                 with LOCK:
                     MST["on"] = not MST["on"]
