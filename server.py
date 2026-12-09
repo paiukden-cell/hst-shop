@@ -99,7 +99,8 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[ТЕКСТ: ключ=новий текст]] — змінити текст сайту, ключі: h1 (головний заголовок), hp (опис під ним), kick (мітка над заголовком), logo (назва в шапці), h2c/subc (заголовок і підпис каталогу), h2a/suba (реклама), h2h/subh (канали), vh (заголовок відео), n1/n2/n3/n4 (назви вкладок меню; n4 — вкладка «Статуси»); "
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
            "НЕ пиши, що наказ виконано, — результат додасть система після твоєї відповіді; просто став мітку й коротко скажи «Виконую». "
-           "[[БАЛИ: id або @username=число]] — дати (або забрати, мінус) бали у грі «Статуси» (тапалка: статуси NEW 500, PRO 5000, VST 20000, KING 50000, N1 100000 балів і рамки Неон 1000, Золото 3000, Вогонь 8000, Веселка 15000, Лід 30000; 1 тап = 1 бал). "
+           "[[ГРА: всім]] / [[ГРА: тест]] — відкрити вкладку «Статуси» всім або залишити тільки власнику (тест). Зараз: " + ("відкрита всім" if GAMEON["on"] else "тільки власнику") + ". Бали собі: [[БАЛИ: я=число]]. "
+           "[[БАЛИ: id або @username=число]] — дати (або забрати, мінус) бали у грі «Статуси» (тапалка: ролі NEW 500, PRO 5000, VST 20000, KING 50000, N1 100000 балів; також фони, рамки, ефекти й панелі профілю; 1 тап = 1 бал; власник завжди має роль STREET RIDER). "
            "[[ЗАХИСТ: увімк]] / [[ЗАХИСТ: вимк]] — антивірус-протокол сайту (ліміти запитів, блок сканерів і спаму, перевірка замовлень); за замовчуванням увімкнений. "
            "[[БАН: id або @username]] / [[РОЗБАН: id або @username]] — заблокувати чи розблокувати відвідувача (список відвідувачів дивись нижче, якщо він є). "
            "[[АНІМАЦІЯ: назви через кому]] — увімкнути анімації на сайті (замінює попередні), доступні: snow (сніг), stars (зірки що мерехтять), confetti (конфеті), embers (іскри вгору), glow (світіння карток), float (плавання карток), shimmer (блиск заголовка), pulse (пульс кнопок), rainbow (веселковий фон), bounce (підскок карток), neon (неонова обводка), shake (легка тряска кнопок); [[АНІМАЦІЯ: вимк]] — прибрати всі. Підбирай з цього списку під побажання власника. "
@@ -133,11 +134,21 @@ def ai_system(owner=False, uname="", mode="auto"):
 ANIMS = ["snow", "stars", "confetti", "embers", "glow", "float", "shimmer", "pulse", "rainbow", "bounce", "neon", "shake"]
 
 
-STATUSES = [("new", "NEW", 500, "#9aa4b2"), ("pro", "PRO", 5000, "#38bdf8"), ("vst", "VST", 20000, "#a78bfa"),
-            ("king", "KING", 50000, "#fbbf24"), ("n1", "N1", 100000, "#ff3b6b")]
-FRAMES = [("none", "Без рамки", 0), ("neon", "Неон", 1000), ("gold", "Золото", 3000), ("fire", "Вогонь", 8000),
-          ("rainbow", "Веселка", 15000), ("ice", "Лід", 30000)]
+GAME = {
+    "bg": [("none", "Без фону", 0), ("snow", "Снігова лінія", 2000), ("ember", "Розжарене вугілля", 2500), ("frost", "Крижаний оберіг", 4000),
+           ("blue", "Синій контур", 6000), ("royal", "Королівська ніч", 12000), ("dawn", "Золота зоря", 20000)],
+    "frame": [("none", "Без рамки", 0), ("neon", "Неон", 1000), ("gold", "Золото", 3000), ("fire", "Вогонь", 8000),
+              ("rainbow", "Веселка", 15000), ("ice", "Лід", 30000)],
+    "fx": [("none", "Без ефекту", 0), ("glow", "Сяйво", 3000), ("sparkle", "Іскри", 6000), ("snow", "Сніг", 10000),
+           ("fire", "Жар", 18000), ("orbit", "Орбіта", 25000)],
+    "panel": [("none", "Стандартна", 0), ("glass", "Скло", 1500), ("neon", "Неон", 4000), ("gold", "Золото", 9000), ("carbon", "Карбон", 14000)],
+    "status": [("new", "NEW", 500), ("pro", "PRO", 5000), ("vst", "VST", 20000), ("king", "KING", 50000), ("n1", "N1", 100000)],
+}
+STCOL = {"new": "#9aa4b2", "pro": "#38bdf8", "vst": "#a78bfa", "king": "#fbbf24", "n1": "#ff3b6b"}
+OWNTAG = ("STREET RIDER", "#ff3b6b")
 _GDIRTY = {"d": False}
+GAMEON = {"on": False}   # game tab visible to everyone (owner always sees it)
+_AVC = {}               # user id -> (ts, jpeg bytes)
 
 
 def game_user(u):
@@ -145,35 +156,48 @@ def game_user(u):
     if k not in USERS:
         track_user(u)
     x = USERS[k]
-    if str(u["id"]) == str(ADMIN_ID):
-        x["fr"] = [f[0] for f in FRAMES]
+    if "o" not in x:   # migrate old format
+        x["o"] = {"status": x.pop("st", []), "frame": x.pop("fr", ["none"])}
+        x["e"] = {"status": x.pop("as", ""), "frame": x.pop("af", "none")}
     x.setdefault("p", 0)
-    x.setdefault("st", [])
-    x.setdefault("fr", ["none"])
-    x.setdefault("as", "")
-    x.setdefault("af", "none")
+    for kind, items in GAME.items():
+        o = x["o"].setdefault(kind, [])
+        x["e"].setdefault(kind, "" if kind == "status" else "none")
+        if kind != "status" and "none" not in o:
+            o.append("none")
+        if str(u["id"]) == str(ADMIN_ID) and kind != "status":
+            x["o"][kind] = [i_[0] for i_ in items]
+    ph = u.get("photo_url") or ""
+    if ph.startswith("https://") and len(ph) < 300:
+        x["ph"] = ph
     return x
 
 
+def _tag(x, kk):
+    if str(kk) == str(ADMIN_ID):
+        return OWNTAG
+    st = x.get("e", {}).get("status", "")
+    t = next((b for a, b, c in GAME["status"] if a == st), "")
+    return (t, STCOL.get(st, "")) if t else ("", "")
+
+
 def game_view(x, uid):
-    stm = {a: (b, d) for a, b, c, d in STATUSES}
-    OWN = ("STREET RIDER", "#ff3b6b")
-    top = sorted(((v.get("p", 0), kk) for kk, v in USERS.items() if int(kk) not in BANNED and v.get("p", 0) > 0), reverse=True)[:10]
     def nm(kk):
         v = USERS[kk]
         return (v.get("u") and "@" + v["u"]) or v.get("n") or "Гравець"
-    return {"ok": True, "p": x["p"], "st": x["st"], "fr": x["fr"], "as": x["as"], "af": x["af"],
-            "name": nm(str(uid)), "tag": OWN[0] if str(uid) == str(ADMIN_ID) else stm.get(x["as"], ("", ""))[0], "tagc": OWN[1] if str(uid) == str(ADMIN_ID) else stm.get(x["as"], ("", ""))[1],
-            "statuses": [{"id": a, "t": b, "price": c, "color": d} for a, b, c, d in STATUSES],
-            "frames": [{"id": a, "t": b, "price": c} for a, b, c in FRAMES],
-            "top": [{"name": nm(kk), "p": p, "tag": OWN[0] if kk == str(ADMIN_ID) else stm.get(USERS[kk].get("as"), ("", ""))[0], "tagc": OWN[1] if kk == str(ADMIN_ID) else stm.get(USERS[kk].get("as"), ("", ""))[1],
-                     "af": USERS[kk].get("af", "none")} for p, kk in top]}
+    top = sorted(((v.get("p", 0), kk) for kk, v in USERS.items() if int(kk) not in BANNED and v.get("p", 0) > 0), reverse=True)[:20]
+    t, tc = _tag(x, uid)
+    return {"ok": True, "p": x["p"], "o": x["o"], "e": x["e"], "id": int(uid), "name": nm(str(uid)), "ph": x.get("ph", ""), "tag": t, "tagc": tc,
+            "items": {k_: [{"id": a, "t": b, "price": c, **({"color": STCOL[a]} if k_ == "status" else {})} for a, b, c in v_] for k_, v_ in GAME.items()},
+            "top": [{"id": int(kk), "name": nm(kk), "p": p, "ph": USERS[kk].get("ph", ""), "tag": _tag(USERS[kk], kk)[0], "tagc": _tag(USERS[kk], kk)[1],
+                     "e": USERS[kk].get("e", {})} for p, kk in top]}
 
 
 def game_action(path, u, d):
     with LOCK:
         x = game_user(u)
         now = time.time()
+        kind, iid = str(d.get("kind", "")), str(d.get("id", ""))
         if path == "/game/tap":
             try:
                 n = int(d.get("n", 0))
@@ -186,38 +210,66 @@ def game_action(path, u, d):
             x["p"] += n
             _GDIRTY["d"] = True
         elif path == "/game/buy":
-            kind, iid = str(d.get("kind")), str(d.get("id"))
-            if kind == "status":
-                it = next((s_ for s_ in STATUSES if s_[0] == iid), None)
-                own = x["st"]
-            elif kind == "frame":
-                it = next((s_ for s_ in FRAMES if s_[0] == iid), None)
-                own = x["fr"]
-            else:
-                return {"ok": False, "error": "Помилка"}
+            it = next((s_ for s_ in GAME.get(kind, []) if s_[0] == iid), None)
             if not it:
                 return {"ok": False, "error": "Немає такого"}
-            price = it[2]
+            own = x["o"][kind]
             if iid in own:
                 return {"ok": False, "error": "Вже куплено"}
-            if x["p"] < price:
-                return {"ok": False, "error": f"Не вистачає балів: потрібно {price}"}
-            x["p"] -= price
+            if x["p"] < it[2]:
+                return {"ok": False, "error": f"Не вистачає балів: потрібно {it[2]}"}
+            x["p"] -= it[2]
             own.append(iid)
-            if kind == "status":
-                x["as"] = iid
-            else:
-                x["af"] = iid
+            x["e"][kind] = iid
             store_save()
         elif path == "/game/equip":
-            kind, iid = str(d.get("kind")), str(d.get("id"))
-            if kind == "status":
-                if iid == "" or iid in x["st"]:
-                    x["as"] = iid
-            elif kind == "frame" and iid in x["fr"]:
-                x["af"] = iid
-            _GDIRTY["d"] = True
+            if kind in GAME and (iid in x["o"][kind] or (kind == "status" and iid == "")):
+                x["e"][kind] = iid
+                _GDIRTY["d"] = True
         return game_view(x, u["id"])
+
+
+def avatar_bytes(uid):
+    """Telegram profile photo via the Bot API (cached 1h). Only for people known to the shop."""
+    if str(uid) not in USERS:
+        return None
+    c = _AVC.get(uid)
+    if c and time.time() - c[0] < 3600:
+        return c[1]
+    data = b""
+    try:
+        r = tg("getUserProfilePhotos", user_id=uid, limit=1)
+        ph = (r.get("result") or {}).get("photos") or []
+        if ph:
+            fid = ph[0][-1 if len(ph[0]) < 3 else 1]["file_id"]
+            f = tg("getFile", file_id=fid)
+            fp = (f.get("result") or {}).get("file_path")
+            if fp:
+                with urllib.request.urlopen(f"https://api.telegram.org/file/bot{TOKEN}/{fp}", timeout=20) as resp:
+                    data = resp.read()
+    except Exception as e:
+        print("avatar error", e)
+    if len(_AVC) > 300:
+        _AVC.clear()
+    _AVC[uid] = (time.time(), data)
+    return data or None
+
+
+def give_points(q, n):
+    q = (q or "").strip()
+    if q.lower() in ("я", "мені", "me", "собі", "self", ""):
+        uid = int(ADMIN_ID)
+    else:
+        uid = find_user(q)
+    if uid is None:
+        return "❌ Не знайшов гравця «" + q[:30] + "»"
+    k = str(uid)
+    if k not in USERS:
+        USERS[k] = {"n": "", "u": "", "f": int(time.time()), "l": int(time.time()), "c": 0}
+    x = USERS[k]
+    x["p"] = max(0, min(10**12, x.get("p", 0) + n))
+    _GDIRTY["d"] = True
+    return f"✅ {uname_of(uid)}: {n:+d} балів (тепер {x['p']})"
 
 
 def game_saver():
@@ -248,6 +300,8 @@ def track_user(u):
             BANNED.append(u["id"])
     x = USERS.get(k)
     if x:
+        if (u.get("photo_url") or "").startswith("https://"):
+            x["ph"] = u["photo_url"][:300]
         x["l"] = now
         x["c"] = x.get("c", 0) + 1
         x["n"] = (u.get("first_name", "") + " " + u.get("last_name", "")).strip()[:40] or x.get("n", "")
@@ -374,16 +428,14 @@ def ai_actions(text, owner):
                     done.append("✅ Підписників змінено" if ok_ else "❌ Вкажи yt=число, tt=число")
                 elif m.upper().startswith("БАЛИ"):
                     who, _, num = m.split(":", 1)[1].partition("=")
-                    uid_ = find_user(who)
                     try:
-                        n_ = int(num.strip())
+                        n_ = int(num.strip().replace(" ", "").replace("_", ""))
+                        done.append(give_points(who, n_))
                     except ValueError:
-                        n_ = None
-                    if uid_ is None or n_ is None or str(uid_) not in USERS:
-                        done.append("❌ Вкажи існуючого гравця і число: [[БАЛИ: @user=1000]]")
-                    else:
-                        USERS[str(uid_)]["p"] = max(0, USERS[str(uid_)].get("p", 0) + n_)
-                        done.append(f"✅ {uname_of(uid_)}: {n_:+d} балів (тепер {USERS[str(uid_)]['p']})")
+                        done.append("❌ Вкажи число: [[БАЛИ: я=1000000]] або [[БАЛИ: @user=500]]")
+                elif m.upper().startswith("ГРА"):
+                    GAMEON["on"] = m.split(":", 1)[-1].strip().lower().startswith(("увім", "on", "відкр", "всім"))
+                    done.append("🎮 Гра " + ("відкрита для ВСІХ" if GAMEON["on"] else "тільки для тебе (тест)"))
                 elif m.upper().startswith("ЗАХИСТ"):
                     SHIELD["on"] = not m.split(":", 1)[-1].strip().lower().startswith(("вимк", "off", "ні"))
                     done.append("🛡 Захист " + ("УВІМКНЕНО" if SHIELD["on"] else "вимкнено"))
@@ -624,7 +676,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -660,6 +712,7 @@ def store_load():
             BANNED[:] = d.get("bn", [])
             BANNED_U[:] = d.get("bu", [])
             SHIELD["on"] = bool(d.get("sh", 1))
+            GAMEON["on"] = bool(d.get("gm", 0))
             for w in WIN:  # earlier visitors we still know about: gift winners
                 if str(w["id"]) not in USERS:
                     USERS[str(w["id"])] = {"n": w.get("name", ""), "u": w.get("username", ""), "f": w.get("ts", 0), "l": w.get("ts", 0), "c": 1}
@@ -904,6 +957,23 @@ class H(SimpleHTTPRequestHandler):
             return self._json({"title": video_title((q.get("id") or [""])[0])})
         if path == "/products":
             return self._json(catalog_state())
+        if path == "/avatar":
+            q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            try:
+                uid = int((q.get("u") or ["0"])[0])
+            except ValueError:
+                uid = 0
+            data = avatar_bytes(uid) if uid else None
+            if not data:
+                return self._json({"ok": False}, 404)
+            self._cc = "public, max-age=3600"
+            self.send_response(200)
+            self.send_header("Content-Type", "image/jpeg")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            self._cc = "no-cache, must-revalidate"
+            return
         if path == "/photo":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             fid = (q.get("id") or [""])[0]
@@ -964,7 +1034,7 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({"ok": False, "error": "too big"}, 413)
         except ValueError:
             return self._json({"ok": False}, 400)
-        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip"):
+        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip"):
             return self._admin(path)
         if path != "/order":
             return self._json({"ok": False}, 404)
@@ -1033,13 +1103,15 @@ class H(SimpleHTTPRequestHandler):
                     who = ("@" + new["username"]) if new["username"] else new["name"] or str(new["id"])
                     tg("sendMessage", chat_id=ADMIN_ID, text=f"🎁 Подарункова табличка №{len(WIN)} з {GIFT_TOTAL}: {who} (id {new['id']}), код {gift_code(new['id'], len(WIN))}")
                     tg("sendMessage", chat_id=new["id"], text=f"🎁 Вітаємо! Ти знайшов табличку №{len(WIN)} з {GIFT_TOTAL} — безкоштовно!\nТвій код: {gift_code(new['id'], len(WIN))}\nНапиши менеджеру: @" + MANAGER)
-            return self._json({"admin": adm, "maint": MST["on"], "gift": gift})
+            return self._json({"admin": adm, "maint": MST["on"], "gift": gift, "game": bool(adm or GAMEON["on"]), "gameall": GAMEON["on"]})
         if path.startswith("/game/"):
             u = valid_init_data(d.get("initData", ""))
             if not u or not u.get("id"):
                 return self._json({"ok": False, "error": "Відкрий магазин через Telegram"}, 403)
             if u["id"] in BANNED:
                 return self._json({"ok": False, "error": "Доступ заблоковано"}, 403)
+            if not (adm or GAMEON["on"]):
+                return self._json({"ok": False, "error": "soon", "soon": True})
             return self._json(game_action(path, u, d))
         if path == "/ai":
             u = valid_init_data(d.get("initData", ""))
@@ -1081,6 +1153,22 @@ class H(SimpleHTTPRequestHandler):
                 lst = sorted(USERS.items(), key=lambda kv: -kv[1].get("l", 0))
                 return self._json({"ok": True, "users": [dict(v, id=int(k), ban=int(k) in BANNED) for k, v in lst[:150]],
                                    "total": len(USERS), "banned": len(BANNED)})
+        if path == "/admin/give":
+            try:
+                n = int(str(d.get("n", "0")).replace(" ", ""))
+            except ValueError:
+                return self._json({"ok": False, "error": "Вкажи число"})
+            with LOCK:
+                msg = give_points(str(d.get("who", "me")), n)
+                store_save()
+            if msg.startswith("❌"):
+                return self._json({"ok": False, "error": msg})
+            return self._json({"ok": True, "msg": msg})
+        if path == "/admin/gamevis":
+            with LOCK:
+                GAMEON["on"] = bool(d.get("on"))
+                store_save()
+            return self._json({"ok": True, "on": GAMEON["on"]})
         if path == "/admin/ban":
             with LOCK:
                 msg = do_ban(str(d.get("id", "")), bool(d.get("on")))
@@ -1378,6 +1466,21 @@ def poll():
                     MST["on"] = not MST["on"]
                     store_save()
                 tg("sendMessage", chat_id=chat, text="🛠 Технічні роботи: " + ("УВІМКНЕНО (магазин закритий)" if MST["on"] else "вимкнено (магазин відкритий)"))
+            elif txt.startswith("/give") and str(chat) == str(ADMIN_ID):
+                parts = txt.split()
+                try:
+                    with LOCK:
+                        msg = give_points(parts[1] if len(parts) > 2 else "me", int(parts[-1]))
+                        store_save()
+                except (ValueError, IndexError):
+                    msg = "Напиши: /give 1000000 (собі) або /give @user 500"
+                tg("sendMessage", chat_id=chat, text=msg)
+            elif txt.startswith("/game") and str(chat) == str(ADMIN_ID):
+                with LOCK:
+                    if " " in txt:
+                        GAMEON["on"] = txt.split(None, 1)[1].lower().startswith(("on", "all", "всім", "увім"))
+                        store_save()
+                tg("sendMessage", chat_id=chat, text="🎮 Вкладка «Статуси»: " + ("відкрита ВСІМ" if GAMEON["on"] else "тільки для тебе (тест)") + "\n/game on — відкрити всім, /game off — тест")
             elif txt.startswith(("/shield", "/antivirus")) and str(chat) == str(ADMIN_ID):
                 with LOCK:
                     if " " in txt:

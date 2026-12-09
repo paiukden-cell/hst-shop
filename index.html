@@ -107,6 +107,49 @@ body.an-shake .btn{animation:a_shk 3s ease-in-out infinite}
 .glb{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.glb:last-child{border:0}
 .gplus{position:fixed;pointer-events:none;font-weight:900;color:var(--accent2);animation:gpl .7s ease-out forwards;z-index:60}
 @keyframes gpl{to{transform:translateY(-60px);opacity:0}}
+
+.gprev{clear:both;position:relative;border-radius:22px;overflow:hidden;border:1px solid var(--line);background:var(--card2);padding:22px 16px 14px;text-align:center}
+.gprev .gav{margin:6px auto 10px;width:92px;height:92px;font-size:28px}
+.gprev .gbar{position:relative;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;border-radius:14px;border:1px solid var(--line);background:rgba(10,9,16,.55);backdrop-filter:blur(8px)}
+.gname{font-weight:800;font-size:15px}.gprev .gpts{font-size:13px;font-weight:600;margin:0;white-space:nowrap}.gpts b{font-size:16px;font-weight:900}
+.gav img{z-index:2;position:absolute;inset:0;width:100%;height:100%;border-radius:50%;object-fit:cover}
+.gav{overflow:visible}.gav span{position:relative}
+.gbtns{display:grid;gap:10px;margin-top:8px}
+.bg-none{background:var(--card2)}
+.bg-snow{background:radial-gradient(circle at 20% 30%,#ffffff44 0 1.5px,transparent 2px) 0 0/38px 38px,radial-gradient(circle at 70% 60%,#ffffff33 0 1px,transparent 1.5px) 0 0/29px 29px,linear-gradient(160deg,#0b1220,#1d2c4a)}
+.bg-ember{background:radial-gradient(circle at 50% 125%,#ff4a1ac0,transparent 62%),radial-gradient(circle at 20% 90%,#ff9a1f66,transparent 40%),#1a0b08}
+.bg-frost{background:radial-gradient(circle at 80% 20%,#bae6fd55,transparent 40%),linear-gradient(160deg,#052e3a,#0e7490)}
+.bg-blue{background:repeating-linear-gradient(135deg,#60a5fa22 0 2px,transparent 2px 16px),linear-gradient(160deg,#0a1230,#1d3a8a)}
+.bg-royal{background:radial-gradient(circle at 50% -10%,#a78bfa88,transparent 58%),linear-gradient(#12081f,#2a1048)}
+.bg-dawn{background:radial-gradient(circle at 50% 120%,#fde68a,transparent 55%),linear-gradient(160deg,#3b1d08,#b45309)}
+.fxo{position:absolute;inset:0;pointer-events:none;border-radius:inherit;overflow:hidden}
+.fx-glow .fxo{box-shadow:inset 0 0 40px var(--accent);animation:a_glow2 2.4s ease-in-out infinite}
+@keyframes a_glow2{50%{opacity:.35}}
+.fx-sparkle .fxo{background:radial-gradient(circle at 15% 25%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 80% 18%,#fde68a 0 2px,transparent 2.5px),radial-gradient(circle at 60% 70%,#fff 0 1.5px,transparent 2px),radial-gradient(circle at 25% 80%,#fde68a 0 2px,transparent 2.5px),radial-gradient(circle at 90% 60%,#fff 0 1.5px,transparent 2px);animation:a_tw 1.6s ease-in-out infinite}
+@keyframes a_tw{50%{opacity:.25}}
+.fx-snow .fxo{background:radial-gradient(circle,#fff 0 1.6px,transparent 2px) 0 0/34px 34px,radial-gradient(circle,#fff9 0 1.2px,transparent 1.6px) 11px 17px/27px 27px;animation:a_sn 5s linear infinite}
+@keyframes a_sn{to{background-position:0 190px,11px 207px}}
+.fx-fire .fxo{background:linear-gradient(to top,#ff5a0099,#ff9a1f33 35%,transparent 60%);animation:a_fl .9s ease-in-out infinite}
+@keyframes a_fl{50%{opacity:.55;transform:scaleY(1.08)}}
+.fx-orbit .gav::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px dashed var(--accent2);animation:a_or 6s linear infinite}
+@keyframes a_or{to{transform:rotate(360deg)}}
+.pn-glass{background:rgba(255,255,255,.12)!important;backdrop-filter:blur(14px)}
+.pn-neon{border-color:#22d3ee!important;box-shadow:0 0 14px #22d3ee88,inset 0 0 10px #22d3ee44}
+.pn-gold{border-color:#fbbf24!important;background:linear-gradient(135deg,#78350f99,#fbbf2433)!important;box-shadow:0 0 12px #fbbf2455}
+.pn-carbon{background:repeating-linear-gradient(45deg,#111 0 4px,#1b1b1f 4px 8px)!important;border-color:#444!important}
+.gtabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 10px;scrollbar-width:none}.gtabs::-webkit-scrollbar{display:none}
+.gtabs button{flex:none;padding:9px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:700;font-size:13px}
+.gtabs button.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.gtile{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:8px;text-align:center;color:var(--text);position:relative}
+.gtile.sel{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.gtile .gth{height:64px;border-radius:10px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;margin-bottom:8px;font-weight:900}
+.gtile .gth .gav{width:46px;height:46px;font-size:14px;margin:0}
+.gtile b{display:block;font-size:13px;margin-bottom:2px}.gtile small{color:var(--muted);font-size:12px}
+.gtile.have small{color:var(--accent2)}
+.gact{margin-top:14px}
+.grow{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:16px;margin-bottom:8px;background:var(--card);position:relative;overflow:hidden}
+.grow .gav{width:46px;height:46px;font-size:15px;flex:none}
+.grow .rk{width:30px;font-weight:900;color:var(--muted)}.grow .nm{flex:1;min-width:0;font-weight:800;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.grow .pt{font-weight:900}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
 .link{display:flex;align-items:center;justify-content:space-between;background:var(--card2);border-radius:14px;padding:14px 16px;margin-top:10px;color:var(--text);text-decoration:none}
 .link span{color:var(--muted);font-size:13px}
@@ -432,7 +475,7 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
     <button data-t="catalog" class="on" data-ed="n1">Каталог</button>
     <button data-t="ads" data-ed="n2">Реклама</button>
     <button data-t="channels" data-ed="n3">Канали</button>
-    <button data-t="game" data-ed="n4">Статуси</button>
+    <button data-t="game" data-ed="n4" hidden>Статуси</button>
   </nav>
   <i class="prog" id="prog"></i>
 </header>
@@ -464,15 +507,13 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
     <div id="adlist"></div>
   </section>
 
-  <section id="game" class="on">
+  <section id="game" class="on" hidden>
     <h2 data-ed="gh">Статуси</h2>
-    <p class="sub" data-ed="gd">Тапай, збирай бали та купуй статуси й рамки. Найрідкісніший — N1.</p>
-    <div class="card" id="gProf"></div>
+    <p class="sub" data-ed="gd">Тапай, збирай бали та оформлюй свій профіль: фони, рамки, ефекти, панелі й ролі. Найрідкісніша роль — N1.</p>
+    <div id="gProf"></div>
     <button class="gtap" id="gTap" type="button" aria-label="Тап"><span>TAP</span></button>
     <div class="gsub">Тапай по кнопці — 1 тап = 1 бал</div>
-    <h3 class="gh3">Статуси</h3><div class="ggrid" id="gSt"></div>
-    <h3 class="gh3">Рамки</h3><div class="ggrid" id="gFr"></div>
-    <h3 class="gh3">Топ гравців</h3><div class="card" id="gTop"></div>
+    <div class="gbtns"><button class="btn full" id="gCust" type="button">Оформлення профілю</button><button class="btn full" id="gRank" type="button">Рейтинг гравців</button></div>
   </section>
   <section id="channels" class="on">
     <h2 data-ed="h2h">Канали</h2>
@@ -780,7 +821,7 @@ function confetti(){
 function post(url,body){ return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({initData:(tg&&tg.initData)||""},body))}).then(r=>r.json().catch(()=>({ok:false})).then(j=>Object.assign({status:r.status},j))); }
 function applyState(j){ EXTRA=j.items||[]; OVR=j.ov||{}; ADS=j.ads||[]; if(j.maint!==undefined) MAINT=!!j.maint; if(j.videos){ VIDEOS=j.videos; renderVideos(); } if(j.tabs){ TABS=j.tabs; HIDEV=j.hide||[]; renderTabs(); } if(j.texts){ TXT=j.texts; applyTexts(); } if(j.theme){ THEMEV=j.theme; applyTheme(); } if(j.stats){ stats=j.stats; if(document.getElementById("ytCnt").hidden===false) showStats(); } applyCatalog(); renderAds(); syncDev(); }
 fetch("products").then(r=>r.json()).then(j=>{ if(j&&j.items) applyState(j); }).catch(()=>{});
-post("me",{}).then(j=>{ if(j.banned){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0a10;color:#fff;font:600 18px system-ui">🚫 Доступ до магазину заблоковано</div>'; return; } if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
+post("me",{}).then(j=>{ GAMEON=!!j.game; GAMEALL=!!j.gameall; gameVis(); if(j.game&&GM===null) { try{ gLoad(); }catch(e){} } if(j.banned){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0a10;color:#fff;font:600 18px system-ui">🚫 Доступ до магазину заблоковано</div>'; return; } if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
 function ask(msg,yes){ if(tg&&tg.showConfirm) tg.showConfirm(msg,ok=>{ if(ok) yes(); }); else if(confirm(msg)) yes(); }
 async function adminCall(url,body){ const j=await post(url,body); if(j.ok) applyState(j); else{ const m=j.error||"Помилка"; if(tg&&tg.showAlert) tg.showAlert(m); else alert(m); } return j; }
 function adminAct(b){
@@ -890,6 +931,7 @@ function openAi(){
   const cfg=$("#aiCfg"); if(cfg) cfg.onclick=()=>openText("aiinfo",{dataset:{def:""},textContent:""});
 }
 let TXT={}, THEMEV={}, TABS=[], HIDEV=[];
+function gameVis(){ const s=document.getElementById("game"), b=document.querySelector('#nav [data-t="game"]'); const hid=!GAMEON||HIDEV.includes("game"); if(s) s.hidden=hid; if(b) b.hidden=hid; }
 function renderTabs(){
   const nav=document.getElementById("nav"), main=document.querySelector("main");
   document.querySelectorAll("section.ctab,#nav .ctb").forEach(x=>x.remove());
@@ -905,7 +947,7 @@ function renderTabs(){
       return '<div class="cb sp"></div>'; }).join("")+(A()?'<div class="tbe"><button class="btn full" data-edtab="'+t.id+'">Редагувати вкладку</button></div>':"");
     s.onclick=e=>{ const g=e.target.closest("[data-go]"); if(g){ e.preventDefault(); open_(g.dataset.go); return; } const ed=e.target.closest("[data-edtab]"); if(ed) openTabEdit(ed.dataset.edtab); };
     main.appendChild(s); });
-  const g=document.getElementById("nav"); }
+  gameVis(); }
 
 function setEd(el,t){
   if(el.dataset.ed==="logo"){ const w=t.split(" "); el.innerHTML="<b>"+esc(w[0])+"</b> "+esc(w.slice(1).join(" ")); } else el.textContent=t; }
@@ -914,30 +956,60 @@ function applyTexts(){ document.querySelectorAll("[data-ed]").forEach(el=>{
   setEd(el,TXT[el.dataset.ed]||el.dataset.def); }); }
 
 
-let GM=null, GPEND=0, GBUSY=false;
-function gAv(f,t){ return '<div class="gav fr-'+esc(f||"none")+'">'+esc(t)+'</div>'; }
+let GAMEON=false, GAMEALL=false, GM=null, GPEND=0, GBUSY=false, GTAB="bg", PV={};
+const GTABS=[["bg","Фони"],["frame","Рамки"],["fx","Ефекти"],["panel","Панелі"],["status","Ролі"]];
+function gIni(n){ return (n||"?").replace("@","").slice(0,2).toUpperCase(); }
 function gTag(t,c){ return t?'<span class="gtag" style="background:'+esc(c)+'">'+esc(t)+'</span>':""; }
-function gRender(){
-  if(!GM) return; const m=GM;
-  $("#gProf").innerHTML='<div class="gprof">'+gAv(m.af,(m.name||"?").replace("@","").slice(0,2).toUpperCase())+'<div><div class="gname">'+gTag(m.tag,m.tagc)+esc(m.name)+'</div><div class="gpts"><span id="gPts">'+(m.p+GPEND)+'</span> <small>балів</small></div></div></div>';
-  const stBtn=(own,on,id,price)=>own?'<button data-eq="status" data-id="'+(on?"":id)+'">'+(on?"Зняти":"Вибрати")+'</button>':'<button class="buy" data-buy="status" data-id="'+id+'">Купити</button>';
-  $("#gSt").innerHTML=m.statuses.map(s=>{ const own=m.st.includes(s.id), on=m.as===s.id;
-    return '<div class="gi '+(on?"on":"")+'"><div style="font-size:20px;font-weight:900;color:'+esc(s.color)+'">'+esc(s.t)+'</div><div class="gp">'+(own?"Твій":s.price.toLocaleString("uk")+" балів")+'</div>'+stBtn(own,on,s.id,s.price)+'</div>'; }).join("");
-  $("#gFr").innerHTML=m.frames.map(f=>{ const own=m.fr.includes(f.id), on=m.af===f.id;
-    return '<div class="gi '+(on?"on":"")+'">'+gAv(f.id,"Aa")+'<b style="font-size:13px">'+esc(f.t)+'</b><div class="gp">'+(own?"Твоя":f.price.toLocaleString("uk")+" балів")+'</div>'+(own?'<button data-eq="frame" data-id="'+f.id+'">'+(on?"Вибрано":"Вибрати")+'</button>':'<button class="buy" data-buy="frame" data-id="'+f.id+'">Купити</button>')+'</div>'; }).join("");
-  $("#gTop").innerHTML=m.top.length?m.top.map((t,i)=>'<div class="glb"><span>'+(i+1)+'. '+gTag(t.tag,t.tagc)+esc(t.name)+'</span><b>'+t.p.toLocaleString("uk")+'</b></div>').join(""):'<div class="sub" style="margin:0">Поки нікого — будь першим!</div>'; }
+function gAv(ph,name,frame,id){ ph=ph||(id?"avatar?u="+id:""); return '<div class="gav fr-'+esc(frame||"none")+'">'+(ph?'<img src="'+esc(ph)+'" alt="" referrerpolicy="no-referrer" onerror="this.remove()">':"")+'<span>'+esc(gIni(name))+'</span></div>'; }
+function gPrev(m,e,withBtn){
+  return '<div class="gprev bg-'+esc(e.bg||"none")+' fx-'+esc(e.fx||"none")+'"><div class="fxo"></div>'+gAv(m.ph,m.name,e.frame,m.id)+
+   '<div class="gbar pn-'+esc(e.panel||"none")+'"><div class="gname">'+gTag(m.tag,m.tagc)+esc(m.name)+'</div><div class="gpts"><b id="'+(withBtn?"gPts":"gPts2")+'">'+(m.p+(withBtn?GPEND:0))+'</b> балів</div></div></div>'; }
+function gRender(){ if(!GM) return; $("#gProf").innerHTML=gPrev(GM,GM.e,true); }
+function gThumb(kind,it){
+  if(kind==="bg") return '<div class="gth bg-'+it.id+'"></div>';
+  if(kind==="frame") return '<div class="gth">'+gAv("", "Aa", it.id)+'</div>';
+  if(kind==="fx") return '<div class="gth bg-blue fx-'+it.id+'"><div class="fxo"></div>'+(it.id==="orbit"?gAv("","Aa","none"):"")+'</div>';
+  if(kind==="panel") return '<div class="gth"><div class="gbar pn-'+it.id+'" style="padding:6px 14px;border:1px solid var(--line);border-radius:10px;font-size:12px">Профіль</div></div>';
+  return '<div class="gth"><span style="font-size:20px;color:'+esc(it.color)+'">'+esc(it.t)+'</span></div>'; }
+function openCust(){
+  PV={}; renderCust(); $("#sheet").classList.add("on"); }
+function renderCust(){
+  const m=GM, e=Object.assign({},m.e,PV), items=m.items[GTAB], cur=PV[GTAB]!==undefined?PV[GTAB]:m.e[GTAB];
+  const pm=Object.assign({},m); if(PV.status!==undefined){ const it=m.items.status.find(x=>x.id===PV.status); if(m.tag!=="STREET RIDER"){ pm.tag=it?it.t:""; pm.tagc=it?it.color:""; } }
+  const sel=items.find(x=>x.id===cur), own=sel&&m.o[GTAB].includes(sel.id), equipped=m.e[GTAB]===cur;
+  let act="";
+  if(sel){ if(own) act='<button class="btn full gact" id="gDo" '+(equipped?"disabled":"")+'>'+(equipped?"Вибрано":"Вибрати")+'</button>';
+    else if(m.p>=sel.price) act='<button class="btn full gact" id="gDo">Купити за '+sel.price.toLocaleString("uk")+' балів</button>';
+    else act='<button class="btn full gact" disabled>Не вистачає '+(sel.price-m.p).toLocaleString("uk")+' балів</button>'; }
+  const own_=m.tag==="STREET RIDER"?'<div class="card" style="margin-top:16px"><b>Тільки для тебе (тест)</b><div style="display:flex;gap:8px;margin:10px 0"><input id="gGive" inputmode="numeric" placeholder="Скільки балів собі" style="flex:1"><button class="btn" id="gGiveBtn" style="padding:8px 14px">Нарахувати</button></div><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px">Вкладка «Статуси» для всіх</span><button class="sw'+(GAMEALL?" on":"")+'" id="gVis" role="switch" aria-checked="'+(GAMEALL?"true":"false")+'"></button></div></div>':"";
+  if(GTAB==="status"&&m.e.status&&!PV.status) act+='<button class="adm-b gact" style="width:100%" id="gOff">Зняти роль</button>';
+  $("#panel").innerHTML='<button class="close" onclick="closeSheet()">✕</button><h3>Оформлення профілю</h3>'+gPrev(pm,e,false)+
+   '<div style="display:flex;justify-content:space-between;margin:14px 0 6px"><span>Баланс</span><b id="gBal">'+m.p.toLocaleString("uk")+' балів</b></div>'+
+   '<div class="gtabs">'+GTABS.map(t=>'<button data-gt="'+t[0]+'" class="'+(t[0]===GTAB?"on":"")+'">'+t[1]+'</button>').join("")+'</div>'+
+   '<div class="ggrid">'+items.map(it=>{ const o=m.o[GTAB].includes(it.id);
+     return '<button type="button" class="gtile '+(it.id===cur?"sel ":"")+(o?"have":"")+'" data-gi="'+it.id+'">'+gThumb(GTAB,it)+'<b>'+esc(it.t)+'</b><small>'+(m.e[GTAB]===it.id?"Вибрано":o?"Куплено":it.price.toLocaleString("uk")+" балів")+'</small></button>'; }).join("")+'</div>'+act+own_;
+  $("#panel").onclick=async ev=>{
+    if(ev.target.closest("#gGiveBtn")){ const v=$("#gGive").value.replace(/\s/g,""); if(!v) return; const j=await post("admin/give",{who:"me",n:v}); if(j.ok){ const s2=await post("game/state",{}); if(s2.ok){ GM=s2; gRender(); renderCust(); } if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); } else if(tg&&tg.showAlert) tg.showAlert(j.error||"Помилка"); return; }
+    if(ev.target.closest("#gVis")){ const j=await post("admin/gamevis",{on:!GAMEALL}); if(j.ok){ GAMEALL=j.on; renderCust(); } return; } const t=ev.target.closest("[data-gt]"); if(t){ GTAB=t.dataset.gt; PV={}; renderCust(); return; }
+    const i=ev.target.closest("[data-gi]"); if(i){ PV={}; PV[GTAB]=i.dataset.gi; renderCust(); return; }
+    if(ev.target.closest("#gOff")){ await gCall("game/equip",{kind:"status",id:""}); PV={}; renderCust(); return; }
+    if(ev.target.closest("#gDo")){ const id=PV[GTAB]!==undefined?PV[GTAB]:GM.e[GTAB]; const own=GM.o[GTAB].includes(id);
+      const j=await gCall(own?"game/equip":"game/buy",{kind:GTAB,id}); if(!j.ok&&tg&&tg.showAlert) tg.showAlert(j.error||"Помилка"); else if(j.ok&&tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); PV={}; renderCust(); } }; }
+async function openRank(){
+  $("#panel").innerHTML='<button class="close" onclick="closeSheet()">✕</button><h3>Рейтинг гравців</h3><div class="sum">Топ за балами</div><div id="rkL">Завантаження…</div>'; $("#sheet").classList.add("on");
+  const j=await post("game/state",{}); if(!j.ok){ $("#rkL").textContent=j.error||"Помилка"; return; } GM=j; gRender();
+  $("#rkL").innerHTML=j.top.length?j.top.map((t,i)=>{ const e=t.e||{}; return '<div class="grow pn-'+esc(e.panel||"none")+' fx-'+esc(e.fx||"none")+'"><div class="fxo"></div><span class="rk">#'+(i+1)+'</span>'+gAv(t.ph,t.name,e.frame,t.id)+'<div class="nm">'+esc(t.name)+(t.tag?'<div>'+gTag(t.tag,t.tagc)+'</div>':"")+'</div><span class="pt">'+t.p.toLocaleString("uk")+'</span></div>'; }).join(""):'<div class="sub">Поки нікого — будь першим!</div>'; }
 async function gCall(path,body){ const j=await post(path,body||{}); if(j.ok){ GM=j; GPEND=0; gRender(); } return j; }
-async function gFlush(){ if(GBUSY||!GPEND) return; GBUSY=true; const n=GPEND; try{ const j=await post("game/tap",{n}); if(j.ok){ GPEND-=n; if(GPEND<0) GPEND=0; GM=j; const el=document.getElementById("gPts"); if(el) el.textContent=j.p+GPEND; } }catch(e){} GBUSY=false; }
+async function gFlush(){ if(GBUSY||!GPEND) return; GBUSY=true; const n=GPEND; try{ const j=await post("game/tap",{n}); if(j.ok){ GPEND=Math.max(0,GPEND-n); GM=j; const el=document.getElementById("gPts"); if(el) el.textContent=j.p+GPEND; } }catch(e){} GBUSY=false; }
 (function(){ const g=document.getElementById("gTap"); if(!g) return;
   g.addEventListener("pointerdown",e=>{ if(!GM) return; GPEND++; const el=document.getElementById("gPts"); if(el) el.textContent=GM.p+GPEND;
     const p=document.createElement("div"); p.className="gplus"; p.textContent="+1"; p.style.left=(e.clientX-8)+"px"; p.style.top=(e.clientY-30)+"px"; document.body.appendChild(p); setTimeout(()=>p.remove(),700);
     if(tg&&tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light"); });
   setInterval(gFlush,2000);
-  document.getElementById("game").addEventListener("click",async e=>{ const b=e.target.closest("[data-buy],[data-eq]"); if(!b) return;
-    if(b.dataset.buy){ const j=await gCall("game/buy",{kind:b.dataset.buy,id:b.dataset.id}); if(!j.ok&&tg&&tg.showAlert) tg.showAlert(j.error||"Помилка"); else if(j.ok&&tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); }
-    else await gCall("game/equip",{kind:b.dataset.eq,id:b.dataset.id}); });
-  const load=async()=>{ await gFlush(); const j=await post("game/state",{}); if(j.ok){ GM=j; gRender(); } else { $("#gProf").innerHTML='<div class="sub" style="margin:0">'+esc(j.error||"Відкрий магазин через Telegram")+'</div>'; } };
-  load(); document.addEventListener("visibilitychange",()=>{ if(document.hidden) gFlush(); else load(); });
+  document.getElementById("gCust").onclick=async()=>{ await gFlush(); if(!GM){ const j=await post("game/state",{}); if(j.ok) GM=j; } if(GM) openCust(); else if(tg&&tg.showAlert) tg.showAlert("Відкрий магазин через Telegram"); };
+  document.getElementById("gRank").onclick=async()=>{ await gFlush(); openRank(); };
+  const load=async()=>{ await gFlush(); const j=await post("game/state",{}); if(j.ok){ GM=j; gRender(); } else { $("#gProf").innerHTML='<div class="sub">'+esc(j.error||"Відкрий магазин через Telegram")+'</div>'; } };
+  window.gLoad=load; load(); document.addEventListener("visibilitychange",()=>{ if(document.hidden) gFlush(); else load(); });
 })();
 
 let FXK="",FXR=0;
