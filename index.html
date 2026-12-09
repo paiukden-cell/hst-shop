@@ -81,6 +81,32 @@ body.an-bounce .card{animation:a_bn 2.4s ease-in-out infinite}
 body.an-neon .card{animation:a_neon 2.5s ease-in-out infinite}
 body.an-shake .btn{animation:a_shk 3s ease-in-out infinite}
 #fxc{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
+
+.gprof{display:flex;align-items:center;gap:14px}
+.gav{letter-spacing:0;text-transform:none;width:64px;height:64px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:22px;background:var(--card2);color:var(--text);position:relative}
+.gav.fr-none{border:2px solid var(--line)}
+.gav.fr-neon{border:3px solid #22d3ee;box-shadow:0 0 14px #22d3ee,inset 0 0 8px #22d3ee}
+.gav.fr-gold{border:3px solid #fbbf24;box-shadow:0 0 12px #fbbf2499,inset 0 0 6px #fbbf2466}
+.gav.fr-fire{border:3px solid #ff6a00;box-shadow:0 0 16px #ff3b00,inset 0 0 8px #ff6a00;animation:a_fire 1.2s ease-in-out infinite}
+@keyframes a_fire{0%,100%{box-shadow:0 0 12px #ff3b00,inset 0 0 6px #ff6a00}50%{box-shadow:0 0 22px #ffb000,inset 0 0 10px #ff3b00}}
+.gav.fr-rainbow{border:3px solid transparent;background:linear-gradient(var(--card2),var(--card2)) padding-box,conic-gradient(#f43f5e,#fbbf24,#4ade80,#38bdf8,#a78bfa,#f43f5e) border-box;animation:a_rb 4s linear infinite}
+.gav.fr-ice{border:3px solid #bae6fd;box-shadow:0 0 14px #7dd3fc,inset 0 0 10px #e0f2fe}
+.gtag{display:inline-block;font-size:11px;font-weight:900;padding:2px 8px;border-radius:8px;margin-right:6px;color:#0b0a10;letter-spacing:.5px}
+.gname{font-weight:800;font-size:16px}.gpts{font-size:26px;font-weight:900;margin-top:2px}.gpts small{font-size:12px;color:var(--muted);font-weight:600}
+.gtap{display:block;margin:18px auto 6px;width:170px;height:170px;border-radius:50%;border:0;color:#fff;font-size:30px;font-weight:900;letter-spacing:2px;background:radial-gradient(circle at 35% 30%,var(--accent2),var(--accent));box-shadow:0 10px 40px color-mix(in srgb,var(--accent) 55%,transparent),inset 0 -8px 18px rgba(0,0,0,.25);transition:transform .08s;-webkit-tap-highlight-color:transparent;touch-action:manipulation;position:relative;user-select:none}
+.gtap:active{transform:scale(.93)}
+.gsub{text-align:center;color:var(--muted);font-size:12px;margin-bottom:14px}
+.gh3{margin:20px 0 10px;font-size:15px}
+.ggrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.gi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;text-align:center}
+.gi.on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.gi .gp{font-size:12px;color:var(--muted);margin:4px 0 8px}
+.gi button{width:100%;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-weight:700;font-size:12px}
+.gi button.buy{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.gi .gav{width:46px;height:46px;font-size:15px;margin:0 auto 8px}
+.glb{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.glb:last-child{border:0}
+.gplus{position:fixed;pointer-events:none;font-weight:900;color:var(--accent2);animation:gpl .7s ease-out forwards;z-index:60}
+@keyframes gpl{to{transform:translateY(-60px);opacity:0}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
 .link{display:flex;align-items:center;justify-content:space-between;background:var(--card2);border-radius:14px;padding:14px 16px;margin-top:10px;color:var(--text);text-decoration:none}
 .link span{color:var(--muted);font-size:13px}
@@ -406,6 +432,7 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
     <button data-t="catalog" class="on" data-ed="n1">Каталог</button>
     <button data-t="ads" data-ed="n2">Реклама</button>
     <button data-t="channels" data-ed="n3">Канали</button>
+    <button data-t="game" data-ed="n4">Статуси</button>
   </nav>
   <i class="prog" id="prog"></i>
 </header>
@@ -437,6 +464,16 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
     <div id="adlist"></div>
   </section>
 
+  <section id="game" class="on">
+    <h2 data-ed="gh">Статуси</h2>
+    <p class="sub" data-ed="gd">Тапай, збирай бали та купуй статуси й рамки. Найрідкісніший — N1.</p>
+    <div class="card" id="gProf"></div>
+    <button class="gtap" id="gTap" type="button" aria-label="Тап"><span>TAP</span></button>
+    <div class="gsub">Тапай по кнопці — 1 тап = 1 бал</div>
+    <h3 class="gh3">Статуси</h3><div class="ggrid" id="gSt"></div>
+    <h3 class="gh3">Рамки</h3><div class="ggrid" id="gFr"></div>
+    <h3 class="gh3">Топ гравців</h3><div class="card" id="gTop"></div>
+  </section>
   <section id="channels" class="on">
     <h2 data-ed="h2h">Канали</h2>
     <p class="sub" data-ed="subh">Підписуйся на нас, щоб не пропустити нові відео та трюки.</p>
@@ -856,7 +893,7 @@ let TXT={}, THEMEV={}, TABS=[], HIDEV=[];
 function renderTabs(){
   const nav=document.getElementById("nav"), main=document.querySelector("main");
   document.querySelectorAll("section.ctab,#nav .ctb").forEach(x=>x.remove());
-  ["catalog","ads","channels"].forEach(id=>{ const hid=HIDEV.includes(id); const s=document.getElementById(id); if(s) s.hidden=hid; const b=nav.querySelector('[data-t="'+id+'"]'); if(b) b.hidden=hid&&!A()?true:hid; });
+  ["catalog","ads","channels","game"].forEach(id=>{ const hid=HIDEV.includes(id); const s=document.getElementById(id); if(s) s.hidden=hid; const b=nav.querySelector('[data-t="'+id+'"]'); if(b) b.hidden=hid&&!A()?true:hid; });
   TABS.forEach(t=>{
     const b=document.createElement("button"); b.className="ctb"; b.dataset.t="ct_"+t.id; b.textContent=t.title; nav.appendChild(b);
     const s=document.createElement("section"); s.id="ct_"+t.id; s.className="on ctab";
@@ -875,6 +912,33 @@ function setEd(el,t){
 function applyTexts(){ document.querySelectorAll("[data-ed]").forEach(el=>{
   if(el.dataset.def===undefined) el.dataset.def=el.dataset.ed==="logo"?"VST SHOP":el.textContent;
   setEd(el,TXT[el.dataset.ed]||el.dataset.def); }); }
+
+
+let GM=null, GPEND=0, GBUSY=false;
+function gAv(f,t){ return '<div class="gav fr-'+esc(f||"none")+'">'+esc(t)+'</div>'; }
+function gTag(t,c){ return t?'<span class="gtag" style="background:'+esc(c)+'">'+esc(t)+'</span>':""; }
+function gRender(){
+  if(!GM) return; const m=GM;
+  $("#gProf").innerHTML='<div class="gprof">'+gAv(m.af,(m.name||"?").replace("@","").slice(0,2).toUpperCase())+'<div><div class="gname">'+gTag(m.tag,m.tagc)+esc(m.name)+'</div><div class="gpts"><span id="gPts">'+(m.p+GPEND)+'</span> <small>балів</small></div></div></div>';
+  const stBtn=(own,on,id,price)=>own?'<button data-eq="status" data-id="'+(on?"":id)+'">'+(on?"Зняти":"Вибрати")+'</button>':'<button class="buy" data-buy="status" data-id="'+id+'">Купити</button>';
+  $("#gSt").innerHTML=m.statuses.map(s=>{ const own=m.st.includes(s.id), on=m.as===s.id;
+    return '<div class="gi '+(on?"on":"")+'"><div style="font-size:20px;font-weight:900;color:'+esc(s.color)+'">'+esc(s.t)+'</div><div class="gp">'+(own?"Твій":s.price.toLocaleString("uk")+" балів")+'</div>'+stBtn(own,on,s.id,s.price)+'</div>'; }).join("");
+  $("#gFr").innerHTML=m.frames.map(f=>{ const own=m.fr.includes(f.id), on=m.af===f.id;
+    return '<div class="gi '+(on?"on":"")+'">'+gAv(f.id,"Aa")+'<b style="font-size:13px">'+esc(f.t)+'</b><div class="gp">'+(own?"Твоя":f.price.toLocaleString("uk")+" балів")+'</div>'+(own?'<button data-eq="frame" data-id="'+f.id+'">'+(on?"Вибрано":"Вибрати")+'</button>':'<button class="buy" data-buy="frame" data-id="'+f.id+'">Купити</button>')+'</div>'; }).join("");
+  $("#gTop").innerHTML=m.top.length?m.top.map((t,i)=>'<div class="glb"><span>'+(i+1)+'. '+gTag(t.tag,t.tagc)+esc(t.name)+'</span><b>'+t.p.toLocaleString("uk")+'</b></div>').join(""):'<div class="sub" style="margin:0">Поки нікого — будь першим!</div>'; }
+async function gCall(path,body){ const j=await post(path,body||{}); if(j.ok){ GM=j; GPEND=0; gRender(); } return j; }
+async function gFlush(){ if(GBUSY||!GPEND) return; GBUSY=true; const n=GPEND; try{ const j=await post("game/tap",{n}); if(j.ok){ GPEND-=n; if(GPEND<0) GPEND=0; GM=j; const el=document.getElementById("gPts"); if(el) el.textContent=j.p+GPEND; } }catch(e){} GBUSY=false; }
+(function(){ const g=document.getElementById("gTap"); if(!g) return;
+  g.addEventListener("pointerdown",e=>{ if(!GM) return; GPEND++; const el=document.getElementById("gPts"); if(el) el.textContent=GM.p+GPEND;
+    const p=document.createElement("div"); p.className="gplus"; p.textContent="+1"; p.style.left=(e.clientX-8)+"px"; p.style.top=(e.clientY-30)+"px"; document.body.appendChild(p); setTimeout(()=>p.remove(),700);
+    if(tg&&tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light"); });
+  setInterval(gFlush,2000);
+  document.getElementById("game").addEventListener("click",async e=>{ const b=e.target.closest("[data-buy],[data-eq]"); if(!b) return;
+    if(b.dataset.buy){ const j=await gCall("game/buy",{kind:b.dataset.buy,id:b.dataset.id}); if(!j.ok&&tg&&tg.showAlert) tg.showAlert(j.error||"Помилка"); else if(j.ok&&tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); }
+    else await gCall("game/equip",{kind:b.dataset.eq,id:b.dataset.id}); });
+  const load=async()=>{ await gFlush(); const j=await post("game/state",{}); if(j.ok){ GM=j; gRender(); } else { $("#gProf").innerHTML='<div class="sub" style="margin:0">'+esc(j.error||"Відкрий магазин через Telegram")+'</div>'; } };
+  load(); document.addEventListener("visibilitychange",()=>{ if(document.hidden) gFlush(); else load(); });
+})();
 
 let FXK="",FXR=0;
 function applyAnim(list){
@@ -961,7 +1025,7 @@ async function openUsers(){
 function openTabs(){
   const row=(id,t,hid)=>`<div class="bed"><b>${esc(t)}</b><div class="bt"><button data-hide="${id}">${hid?"Показати":"Сховати"}</button></div></div>`;
   $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Вкладки</h3><div class="sum">Назви вкладок міняються тапом по них у режимі Developer.</div>
-  ${[["catalog","Каталог"],["ads","Реклама"],["channels","Канали"]].map(x=>row(x[0],x[1],HIDEV.includes(x[0]))).join("")}
+  ${[["catalog","Каталог"],["ads","Реклама"],["channels","Канали"],["game","Статуси"]].map(x=>row(x[0],x[1],HIDEV.includes(x[0]))).join("")}
   ${TABS.map(t=>`<div class="bed"><b>${esc(t.title)}</b><div class="bt"><button data-ed2="${t.id}">Редагувати</button><button data-del2="${t.id}">Видалити</button></div></div>`).join("")}
   <button class="btn full" style="margin-top:16px" id="tbNew">＋ Нова вкладка</button>`;
   $("#sheet").classList.add("on");
