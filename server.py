@@ -99,6 +99,7 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[ТЕКСТ: ключ=новий текст]] — змінити текст сайту, ключі: h1 (головний заголовок), hp (опис під ним), kick (мітка над заголовком), logo (назва в шапці), h2c/subc (заголовок і підпис каталогу), h2a/suba (реклама), h2h/subh (канали), vh (заголовок відео), n1/n2/n3/n4 (назви вкладок меню; n4 — вкладка «Статуси»); "
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
            "НЕ пиши, що наказ виконано, — результат додасть система після твоєї відповіді; просто став мітку й коротко скажи «Виконую». "
+           "[[ФУНКЦІЯ: назва=увімк]] / [[ФУНКЦІЯ: назва=вимк]] — перемикач будь-якої функції сайту: магазин, каталог, реклама, канали, статуси, ші, замовлення, подарунок, анімації, захист (наприклад «ФУНКЦІЯ: замовлення=вимк»). "
            "[[ГРА: всім]] / [[ГРА: тест]] — відкрити вкладку «Статуси» всім або залишити тільки власнику (тест). Зараз: " + ("відкрита всім" if GAMEON["on"] else "тільки власнику") + ". Бали собі: [[БАЛИ: я=число]]. "
            "[[БАЛИ: id або @username=число]] — дати (або забрати, мінус) бали у грі «Статуси» (тапалка: ролі NEW 500, PRO 5000, VST 20000, KING 50000, N1 100000 балів; також фони, рамки, ефекти й панелі профілю; 1 тап = 1 бал; власник завжди має роль STREET RIDER). "
            "[[ЗАХИСТ: увімк]] / [[ЗАХИСТ: вимк]] — антивірус-протокол сайту (ліміти запитів, блок сканерів і спаму, перевірка замовлень); за замовчуванням увімкнений. "
@@ -147,6 +148,9 @@ GAME = {
 STCOL = {"new": "#9aa4b2", "pro": "#38bdf8", "vst": "#a78bfa", "king": "#fbbf24", "n1": "#ff3b6b"}
 OWNTAG = ("STREET RIDER", "#ff3b6b")
 _GDIRTY = {"d": False}
+FEAT = {"ai": True, "orders": True, "gift": True, "anim": True}
+FEAT_NAMES = [("maint", "Магазин відкритий"), ("catalog", "Каталог"), ("ads", "Реклама"), ("channels", "Канали"), ("game", "Статуси / тапалка"),
+              ("ai", "ШІ-помічник"), ("orders", "Замовлення"), ("gift", "Подарунок першим відвідувачам"), ("anim", "Анімації"), ("shield", "Антивірус-захист")]
 GAMEON = {"on": False}   # game tab visible to everyone (owner always sees it)
 _AVC = {}               # user id -> (ts, jpeg bytes)
 
@@ -253,6 +257,42 @@ def avatar_bytes(uid):
         _AVC.clear()
     _AVC[uid] = (time.time(), data)
     return data or None
+
+
+def feat_flags():
+    return {"maint": not MST["on"], "catalog": "catalog" not in HIDE, "ads": "ads" not in HIDE, "channels": "channels" not in HIDE,
+            "game": GAMEON["on"], "ai": FEAT["ai"], "orders": FEAT["orders"], "gift": FEAT["gift"], "anim": FEAT["anim"], "shield": SHIELD["on"]}
+
+
+def feat_set(key, on):
+    on = bool(on)
+    if key == "maint":
+        MST["on"] = not on
+    elif key in ("catalog", "ads", "channels"):
+        if on and key in HIDE:
+            HIDE.remove(key)
+        if not on and key not in HIDE:
+            HIDE.append(key)
+    elif key == "game":
+        GAMEON["on"] = on
+    elif key in FEAT:
+        FEAT[key] = on
+    elif key == "shield":
+        SHIELD["on"] = on
+    else:
+        return False
+    return True
+
+
+def feat_find(name):
+    n = name.strip().lower()
+    al = {"maint": ("магазин", "maint", "обслуговування", "сайт"), "catalog": ("каталог", "товари"), "ads": ("реклама", "реклам"), "channels": ("канали", "канал"),
+          "game": ("гра", "ігра", "статуси", "тапалка", "game"), "ai": ("ші", "ai", "помічник", "чат"), "orders": ("замовлення", "замовл", "orders"),
+          "gift": ("подарунок", "акція", "подарунки", "gift"), "anim": ("анімації", "анімація", "anim"), "shield": ("захист", "антивірус", "shield")}
+    for k, v in al.items():
+        if n == k or n in v:
+            return k
+    return None
 
 
 def give_points(q, n):
@@ -433,6 +473,15 @@ def ai_actions(text, owner):
                         done.append(give_points(who, n_))
                     except ValueError:
                         done.append("❌ Вкажи число: [[БАЛИ: я=1000000]] або [[БАЛИ: @user=500]]")
+                elif m.upper().startswith("ФУНКЦІЯ"):
+                    nm_, _, val = m.split(":", 1)[1].partition("=")
+                    k_ = feat_find(nm_)
+                    if not k_:
+                        done.append("❌ Невідома функція. Є: " + ", ".join(t for _, t in FEAT_NAMES))
+                    else:
+                        on_ = val.strip().lower().startswith(("увім", "on", "так", "відкр", "1"))
+                        feat_set(k_, on_)
+                        done.append(("✅ " if on_ else "⛔ ") + dict(FEAT_NAMES)[k_] + (": увімкнено" if on_ else ": вимкнено"))
                 elif m.upper().startswith("ГРА"):
                     GAMEON["on"] = m.split(":", 1)[-1].strip().lower().startswith(("увім", "on", "відкр", "всім"))
                     done.append("🎮 Гра " + ("відкрита для ВСІХ" if GAMEON["on"] else "тільки для тебе (тест)"))
@@ -676,7 +725,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -713,6 +762,7 @@ def store_load():
             BANNED_U[:] = d.get("bu", [])
             SHIELD["on"] = bool(d.get("sh", 1))
             GAMEON["on"] = bool(d.get("gm", 0))
+            FEAT.update({k_: bool(v_) for k_, v_ in (d.get("ft") or {}).items() if k_ in FEAT})
             for w in WIN:  # earlier visitors we still know about: gift winners
                 if str(w["id"]) not in USERS:
                     USERS[str(w["id"])] = {"n": w.get("name", ""), "u": w.get("username", ""), "f": w.get("ts", 0), "l": w.get("ts", 0), "c": 1}
@@ -820,7 +870,7 @@ def catalog_state():
     ads = [{"id": a["id"], "title": a["title"], "desc": a.get("desc", ""), "url": a["url"],
             "img": ("photo?id=" + a["photo"]) if a.get("photo") else ""} for a in ADS]
     return {"items": items, "ov": OV, "ads": ads, "maint": MST["on"], "tabs": [{"id": t["id"], "title": t["title"], "blocks": [dict(b, img=("photo?id=" + b["photo"]) if b.get("photo") else "") for b in t["blocks"]]} for t in TABS], "hide": HIDE, "videos": VIDS, "stats": stats_now(), "texts": TXT,
-            "theme": {"an": THEME.get("an", []), "bg": ("photo?id=" + THEME["bg"]) if THEME.get("bg") else "", "dim": THEME.get("dim"), "a": THEME.get("a"), "b": THEME.get("b")}}
+            "theme": {"an": THEME.get("an", []) if FEAT["anim"] else [], "bg": ("photo?id=" + THEME["bg"]) if THEME.get("bg") else "", "dim": THEME.get("dim"), "a": THEME.get("a"), "b": THEME.get("b")}}
 
 
 MAINT_TEXT = "🛠 Технічні роботи\n\nМагазин тимчасово закритий. Скоро повернемось — дякуємо за терпіння!"
@@ -993,7 +1043,7 @@ class H(SimpleHTTPRequestHandler):
         if path == "/stats":
             return self._json(stats_now())
         if path == "/config":
-            return self._json({"manager": MANAGER, "tiktok": TIKTOK, "youtube": YOUTUBE, "jar": JAR, "ai": bool(AI_KEY or GEM_KEY)})
+            return self._json({"manager": MANAGER, "tiktok": TIKTOK, "youtube": YOUTUBE, "jar": JAR, "ai": bool((AI_KEY or GEM_KEY) and FEAT["ai"])})
         if MST["on"] and path in ("/", "/index.html"):
             b = MAINT_HTML.encode()
             self.send_response(200)
@@ -1029,12 +1079,14 @@ class H(SimpleHTTPRequestHandler):
         sh = shield_check(self._ip(), "order" if path == "/order" else "post")
         if sh:
             return self._json({"ok": False, "error": "Забагато запитів. Спробуй трохи пізніше."}, sh[0])
+        if path == "/order" and not FEAT["orders"]:
+            return self._json({"ok": False, "error": "Замовлення тимчасово вимкнені"})
         try:
             if int(self.headers.get("Content-Length", 0)) > 6_000_000:
                 return self._json({"ok": False, "error": "too big"}, 413)
         except ValueError:
             return self._json({"ok": False}, 400)
-        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip"):
+        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/admin/feat", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip"):
             return self._admin(path)
         if path != "/order":
             return self._json({"ok": False}, 404)
@@ -1086,7 +1138,7 @@ class H(SimpleHTTPRequestHandler):
                         store_save()
                 if u["id"] in BANNED:
                     return self._json({"admin": False, "maint": False, "gift": None, "banned": True})
-            if u and not adm and u.get("id") and not MST["on"]:
+            if u and not adm and u.get("id") and not MST["on"] and FEAT["gift"]:
                 new = None
                 with LOCK:
                     if not any(w["id"] == u["id"] for w in WIN) and len(WIN) < GIFT_TOTAL:
@@ -1119,6 +1171,8 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({"ok": False, "error": "Відкрий магазин через Telegram"}, 403)
             if u["id"] in BANNED and not adm:
                 return self._json({"ok": False, "error": "Доступ заблоковано"}, 403)
+            if not FEAT["ai"] and not adm:
+                return self._json({"ok": False, "error": "ШІ-помічник тимчасово вимкнений"})
             if not (AI_KEY or GEM_KEY):
                 return self._json({"ok": False, "error": "ШІ-помічник ще не підключений"}, 503)
             now = time.time()
@@ -1153,6 +1207,13 @@ class H(SimpleHTTPRequestHandler):
                 lst = sorted(USERS.items(), key=lambda kv: -kv[1].get("l", 0))
                 return self._json({"ok": True, "users": [dict(v, id=int(k), ban=int(k) in BANNED) for k, v in lst[:150]],
                                    "total": len(USERS), "banned": len(BANNED)})
+        if path == "/admin/feat":
+            with LOCK:
+                if d.get("key"):
+                    if not feat_set(str(d["key"]), d.get("on")):
+                        return self._json({"ok": False, "error": "Невідома функція"})
+                    store_save()
+                return self._json({"ok": True, "flags": feat_flags(), "names": FEAT_NAMES})
         if path == "/admin/give":
             try:
                 n = int(str(d.get("n", "0")).replace(" ", ""))
@@ -1466,6 +1527,9 @@ def poll():
                     MST["on"] = not MST["on"]
                     store_save()
                 tg("sendMessage", chat_id=chat, text="🛠 Технічні роботи: " + ("УВІМКНЕНО (магазин закритий)" if MST["on"] else "вимкнено (магазин відкритий)"))
+            elif txt.startswith("/features") and str(chat) == str(ADMIN_ID):
+                fl = feat_flags()
+                tg("sendMessage", chat_id=chat, text="⚙ Функції:\n" + "\n".join(("✅ " if fl[k] else "⛔ ") + t for k, t in FEAT_NAMES) + "\n\nКерування: у магазині ⚙ → Функції, або напиши ШІ: «вимкни замовлення»")
             elif txt.startswith("/give") and str(chat) == str(ADMIN_ID):
                 parts = txt.split()
                 try:
