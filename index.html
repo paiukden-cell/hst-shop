@@ -154,6 +154,19 @@ body.an-shake .btn{animation:a_shk 3s ease-in-out infinite}
 .gwheel{text-align:center;position:relative}
 .gwheel canvas{width:260px;height:260px;max-width:100%;transition:transform 4.2s cubic-bezier(.12,.7,.1,1);border-radius:50%;box-shadow:0 8px 30px rgba(0,0,0,.4)}
 .gwp{position:absolute;left:50%;top:6px;transform:translateX(-50%);font-size:26px;color:var(--text);z-index:2;text-shadow:0 2px 6px rgba(0,0,0,.6)}
+
+#vstLogo{cursor:pointer;display:none;flex:none;width:132px;max-width:42vw;height:auto;margin-right:auto;filter:drop-shadow(0 3px 10px rgba(0,0,0,.6))}
+#vstFoot{display:none;text-align:center;padding:22px 0 10px}
+#vstFoot .vy{font-size:28px;font-weight:900;letter-spacing:6px;margin-bottom:10px;color:#fff;text-shadow:0 0 18px #3b82f6}
+#vstFoot .vt{width:56%;max-width:230px;display:block;margin:0 auto;border-radius:6px;box-shadow:0 6px 22px rgba(0,0,0,.6)}
+body.vst #vstLogo{display:block}
+body.vst #vstFoot{display:block}
+body.vst footer.hst{display:none}
+body.vst .logo{display:none}
+body.vst{--bg:#040a1c;--card:#0a1534;--card2:#0e1d47;--text:#eaf1ff;--muted:#8fa6d6;--accent:#2563eb;--accent2:#3b82f6;--line:#1b2f66}
+body.vst .bgimg{background:#040a1c url(vst_bg.jpg) center/cover no-repeat!important}
+body.vst .bgimg::after{background:linear-gradient(180deg,rgba(4,10,28,.78),rgba(4,10,28,.7) 45%,rgba(4,10,28,.9))!important}
+body.vst:not(.isadm) main>section:not(#catalog),body.vst:not(.isadm) nav,body.vst:not(.isadm) #aiFab,body.vst:not(.isadm) #theme,body.vst:not(.isadm) #videos,body.vst:not(.isadm) .gear{display:none!important}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;margin-bottom:16px}
 .link{display:flex;align-items:center;justify-content:space-between;background:var(--card2);border-radius:14px;padding:14px 16px;margin-top:10px;color:var(--text);text-decoration:none}
 .link span{color:var(--muted);font-size:13px}
@@ -473,6 +486,7 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
 <header>
   <div class="top">
     <div class="logo" data-ed="logo"><b>VST</b> SHOP</div>
+    <img id="vstLogo" src="vst_logo.png" alt="Vinnytsia Stunt Team">
     <button class="theme" id="theme">☀</button>
   </div>
   <nav id="nav">
@@ -547,6 +561,7 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
   </section>
 </main>
 <button id="aiFab" hidden aria-label="Помічник" onclick="openAi()">💬</button>
+<div id="vstFoot"><div class="vy">2025 G2</div><img class="vt" src="vst_tag.png" alt="#VST"></div>
 <footer class="hst">#VST</footer>
 
 <button class="gear" id="gear" aria-label="Налаштування"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
@@ -832,7 +847,7 @@ function confetti(){
 function post(url,body){ return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({initData:(tg&&tg.initData)||""},body))}).then(r=>r.json().catch(()=>({ok:false})).then(j=>Object.assign({status:r.status},j))); }
 function applyState(j){ EXTRA=j.items||[]; OVR=j.ov||{}; ADS=j.ads||[]; if(j.maint!==undefined) MAINT=!!j.maint; if(j.videos){ VIDEOS=j.videos; renderVideos(); } if(j.tabs){ TABS=j.tabs; HIDEV=j.hide||[]; renderTabs(); } if(j.texts){ TXT=j.texts; applyTexts(); } if(j.theme){ THEMEV=j.theme; applyTheme(); } if(j.stats){ stats=j.stats; if(document.getElementById("ytCnt").hidden===false) showStats(); } applyCatalog(); renderAds(); syncDev(); }
 fetch("products").then(r=>r.json()).then(j=>{ if(j&&j.items) applyState(j); }).catch(()=>{});
-post("me",{}).then(j=>{ GAMEON=!!j.game; GAMEALL=!!j.gameall; gameVis(); if(j.game&&GM===null) { try{ gLoad(); }catch(e){} } if(j.banned){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0a10;color:#fff;font:600 18px system-ui">🚫 Доступ до магазину заблоковано</div>'; return; } if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
+post("me",{}).then(j=>{ document.body.classList.toggle("isadm",!!j.admin); GAMEON=!!j.game; GAMEALL=!!j.gameall; gameVis(); if(j.game&&GM===null) { try{ gLoad(); }catch(e){} } if(j.banned){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0a10;color:#fff;font:600 18px system-ui">🚫 Доступ до магазину заблоковано</div>'; return; } if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
 function ask(msg,yes){ if(tg&&tg.showConfirm) tg.showConfirm(msg,ok=>{ if(ok) yes(); }); else if(confirm(msg)) yes(); }
 async function adminCall(url,body){ const j=await post(url,body); if(j.ok) applyState(j); else{ const m=j.error||"Помилка"; if(tg&&tg.showAlert) tg.showAlert(m); else alert(m); } return j; }
 function adminAct(b){
@@ -982,7 +997,13 @@ function vstEgg(){
     const iv=setInterval(()=>{ if(!$("#sheet").classList.contains("on")){ clearInterval(iv); $("#panel").innerHTML=""; } },400); };
   if(u) return show(u);
   fetch("vst.mp4",{method:"HEAD"}).then(r=>{ if(r.ok) show("vst.mp4"); }).catch(()=>{}); }
-document.querySelector(".logo").addEventListener("click",e=>{ if(A()) return; vstEgg(); });
+
+function setVst(on,save){ document.body.classList.toggle("vst",on); const b=document.getElementById("vstBtn"); if(b){ b.classList.toggle("on",on); b.setAttribute("aria-checked",on?"true":"false"); }
+  if(save){ try{ localStorage.setItem("vstmode",on?"1":"0"); }catch(e){} } if(tg&&tg.setHeaderColor){ try{ tg.setHeaderColor(on?"#040a1c":"bg_color"); }catch(e){} } }
+(function(){ let on=false; try{ on=localStorage.getItem("vstmode")==="1"; }catch(e){} setVst(on,false);
+  const flip=()=>{ if(A()) return; setVst(!document.body.classList.contains("vst"),true); if(tg&&tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium"); window.scrollTo(0,0); };
+  document.querySelector(".logo").addEventListener("click",flip);
+  document.getElementById("vstLogo").addEventListener("click",flip); document.querySelector("#vstFoot .vt").addEventListener("click",()=>{ if(!A()) vstEgg(); }); })();
 let GWROT=0, GSPIN=false;
 function gWheelDraw(){ const cv=document.getElementById("gWc"); if(!cv||!GM||!GM.wheel) return; const P=GM.wheel.prizes, n=P.length, x=cv.getContext("2d"), R=150;
   x.clearRect(0,0,300,300); const cols=["#3b82f6","#f59e0b","#10b981","#ef4444","#8b5cf6","#06b6d4","#ec4899","#84cc16","#f97316","#14b8a6","#6366f1","#eab308"];
