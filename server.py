@@ -8,7 +8,7 @@ Env vars:
   TIKTOK       TikTok link
   Only ADMIN_ID can add/edit/hide products from inside the Mini App (stored in a pinned message in his chat).
 """
-import re, hashlib, hmac, json, os, threading, time, urllib.parse, urllib.request
+import uuid, re, hashlib, hmac, json, os, threading, time, urllib.parse, urllib.request
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -100,6 +100,8 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
            "НЕ пиши, що наказ виконано, — результат додасть система після твоєї відповіді; просто став мітку й коротко скажи «Виконую». "
            "ПОВНИЙ СПИСОК ТВОЇХ ВМІНЬ (виконуєш усе це тільки для власника): [[ТОВАР_ДОДАТИ: назва | ціна | опис]] (без фото), [[ЦІНА: id=число]], [[НАЗВА: id=текст]], [[ОПИС: id=текст]], [[НАЯВНІСТЬ: id=є/нема]], [[ПРИХОВАТИ: id]], [[ПОКАЗАТИ: id]], [[ВИДАЛИТИ: id]], [[РЕКЛАМА_ДОДАТИ: назва | https://посилання | опис]], [[РЕКЛАМА_ВИДАЛИТИ: назва]], [[ВІДЕО_ДОДАТИ: посилання YouTube]], [[ВІДЕО_ВИДАЛИТИ: посилання]], [[ПІДПИСНИКИ: yt=число tt=число]], [[ТЕКСТ: ключ=текст]], [[КОЛІР: a=#hex b=#hex затемнення=0-90]], [[ТЕМА_СКИНУТИ]], [[ВКЛАДКА: назва | текст]], [[ВКЛАДКА_ВИДАЛИТИ: назва]], [[ТЕХРОБОТИ: увімк/вимк]], [[АКЦІЯ: табличок=число]], [[АНІМАЦІЯ: ...]], [[БАН/РОЗБАН]], [[БАЛИ]], [[ПРИЗ]], [[КОЛЕСО]], [[ФУНКЦІЯ]], [[ЗАХИСТ]], [[ЗАПАМ'ЯТАЙ: правило]], [[ЗАБУТИ]]. Чого ти НЕ можеш (немає доступу до фото з телефону): завантажити фото товару, реклами чи фону, — скажи власнику зробити це вручну в Developer. Не вигадуй інших можливостей і не кажи, що виконав, якщо не поставив мітку. "
+           "Префікс гравцю (будь-який напис перед ніком, будь-кому і собі): [[ПРЕФІКС: @нік або я | текст | #колір]]; зняти — [[ПРЕФІКС: @нік | ]]. "
+           "Оформлення профілю в грі (фони, рамки, ефекти, панелі, ролі): [[ОФОРМЛЕННЯ_ДОДАТИ: тип(фон/рамка/ефект/панель/роль) | назва | ціна в балах | колір1 #hex | колір2 #hex]] — додати новий предмет у магазин оформлення; [[ОФОРМЛЕННЯ_ВИДАЛИТИ: назва]] — прибрати предмет. "
            "Колесо фортуни (гравці крутять за бали, раз на день безкоштовно): [[ПРИЗ: назва | вага шансу | кількість (-1 = без обмежень) | бали (0 для реального призу) | емодзі]] — додати приз; [[ПРИЗ_ВИДАЛИТИ: назва]]; [[КОЛЕСО: ціна=100]]. Поточні призи колеса: " + ", ".join(p["t"] for p in WHEEL["prizes"]) + ". "
            "[[ФУНКЦІЯ: назва=увімк]] / [[ФУНКЦІЯ: назва=вимк]] — перемикач будь-якої функції сайту: магазин, каталог, реклама, канали, статуси, ші, замовлення, подарунок, анімації, захист (наприклад «ФУНКЦІЯ: замовлення=вимк»). "
            "[[ГРА: всім]] / [[ГРА: тест]] — відкрити вкладку «Статуси» всім або залишити тільки власнику (тест). Зараз: " + ("відкрита всім" if GAMEON["on"] else "тільки власнику") + ". Бали собі: [[БАЛИ: я=число]]. "
@@ -150,9 +152,66 @@ GAME = {
     "panel": [("none", "Стандартна", 0), ("glass", "Скло", 1500), ("neon", "Неон", 4000), ("gold", "Золото", 9000), ("carbon", "Карбон", 14000)],
     "status": [("new", "NEW", 500), ("pro", "PRO", 5000), ("vst", "VST", 20000), ("king", "KING", 50000), ("n1", "N1", 100000)],
 }
+GCUST = {"items": {}, "hide": []}   # owner-made items + hidden built-ins
+KIND_ALIAS = {"фон": "bg", "фони": "bg", "рамка": "frame", "рамки": "frame", "ефект": "fx", "ефекти": "fx", "панель": "panel", "панелі": "panel", "роль": "status", "ролі": "status", "статус": "status"}
 STCOL = {"new": "#9aa4b2", "pro": "#38bdf8", "vst": "#a78bfa", "king": "#fbbf24", "n1": "#ff3b6b"}
 OWNTAG = ("STREET RIDER", "#ff3b6b")
 _GDIRTY = {"d": False}
+
+
+def game_items():
+    hid = set(GCUST["hide"])
+    out = {}
+    for k, lst in GAME.items():
+        out[k] = [i for i in lst if i[0] == "none" or i[0] not in hid] + [(c["id"], c["t"], c["price"]) for c in GCUST["items"].get(k, [])]
+    return out
+
+
+def _cust(iid):
+    for lst in GCUST["items"].values():
+        for c in lst:
+            if c["id"] == iid:
+                return c
+    return None
+
+
+def _hex(v, d):
+    v = str(v or "").strip()
+    return v if re.fullmatch(r"#[0-9a-fA-F]{6}", v) else d
+
+
+def gitem_add(kind, t, price, c1="", c2=""):
+    kind = KIND_ALIAS.get(str(kind).strip().lower(), str(kind).strip())
+    if kind not in GAME:
+        return "❌ Тип: фон, рамка, ефект, панель або роль"
+    t = str(t).strip()[:20]
+    if not t:
+        return "❌ Вкажи назву"
+    try:
+        price = max(0, min(10**9, int(str(price).replace(" ", ""))))
+    except ValueError:
+        return "❌ Ціна має бути числом"
+    lst = GCUST["items"].setdefault(kind, [])
+    if len(lst) >= 30:
+        return "❌ Забагато своїх предметів у цій вкладці (максимум 30)"
+    lst.append({"id": "c_" + uuid.uuid4().hex[:6], "t": t, "price": price, "c1": _hex(c1, "#3b82f6"), "c2": _hex(c2, "#8b5cf6")})
+    _GDIRTY["d"] = True
+    return f"✅ Додано «{t}» ({kind}), {price} балів"
+
+
+def gitem_del(q):
+    q = str(q).strip().lower()
+    for lst in GCUST["items"].values():
+        for c in lst:
+            if c["id"].lower() == q or c["t"].lower() == q:
+                lst.remove(c)
+                return f"✅ Видалено «{c['t']}»"
+    for k, lst in GAME.items():
+        for i in lst:
+            if i[0] != "none" and (i[0].lower() == q or i[1].lower() == q) and i[0] not in GCUST["hide"]:
+                GCUST["hide"].append(i[0])
+                return f"✅ Прибрано «{i[1]}»"
+    return "❌ Не знайшов такий предмет"
 FEAT = {"ai": True, "orders": True, "gift": True, "anim": True, "swear": True, "swear_all": False}
 FEAT_NAMES = [("maint", "Магазин відкритий"), ("catalog", "Каталог"), ("ads", "Реклама"), ("channels", "Канали"), ("game", "Статуси / тапалка"),
               ("ai", "ШІ-помічник"), ("orders", "Замовлення"), ("gift", "Подарунок першим відвідувачам"), ("anim", "Анімації"), ("swear", "Мат ШІ — тільки зі мною"), ("swear_all", "Мат ШІ — для всіх клієнтів"), ("shield", "Антивірус-захист")]
@@ -182,7 +241,7 @@ def game_user(u):
         if kind != "status" and "none" not in o:
             o.append("none")
         if str(u["id"]) == str(ADMIN_ID) and kind != "status":
-            x["o"][kind] = [i_[0] for i_ in items]
+            x["o"][kind] = [i_[0] for i_ in game_items()[kind]]
     ph = u.get("photo_url") or ""
     if ph.startswith("https://") and len(ph) < 300:
         x["ph"] = ph
@@ -190,11 +249,14 @@ def game_user(u):
 
 
 def _tag(x, kk):
+    pf = x.get("pf")
+    if pf and pf[0]:
+        return (pf[0], pf[1] or "#3b82f6")
     if str(kk) == str(ADMIN_ID):
         return OWNTAG
     st = x.get("e", {}).get("status", "")
-    t = next((b for a, b, c in GAME["status"] if a == st), "")
-    return (t, STCOL.get(st, "")) if t else ("", "")
+    t = next((b for a, b, c in game_items()["status"] if a == st), "")
+    return (t, STCOL.get(st) or (_cust(st) or {}).get("c1", "#9aa4b2")) if t else ("", "")
 
 
 def game_view(x, uid):
@@ -203,8 +265,8 @@ def game_view(x, uid):
         return (v.get("u") and "@" + v["u"]) or v.get("n") or "Гравець"
     top = sorted(((v.get("p", 0), kk) for kk, v in USERS.items() if int(kk) not in BANNED and v.get("p", 0) > 0), reverse=True)[:20]
     t, tc = _tag(x, uid)
-    return {"ok": True, "wheel": wheel_pub(x), "p": x["p"], "o": x["o"], "e": x["e"], "id": int(uid), "name": nm(str(uid)), "ph": x.get("ph", ""), "tag": t, "tagc": tc,
-            "items": {k_: [{"id": a, "t": b, "price": c, **({"color": STCOL[a]} if k_ == "status" else {})} for a, b, c in v_] for k_, v_ in GAME.items()},
+    return {"ok": True, "wheel": wheel_pub(x), "p": x["p"], "o": x["o"], "e": x["e"], "id": int(uid), "name": nm(str(uid)), "ph": x.get("ph", ""), "tag": t, "tagc": tc, "owner": str(uid) == str(ADMIN_ID),
+            "items": {k_: [{"id": a, "t": b, "price": c, **({"color": STCOL.get(a) or (_cust(a) or {}).get("c1", "#9aa4b2")} if k_ == "status" else {}), **({"c1": _cust(a)["c1"], "c2": _cust(a)["c2"]} if _cust(a) else {})} for a, b, c in v_] for k_, v_ in game_items().items()},
             "top": [{"id": int(kk), "name": nm(kk), "p": p, "ph": USERS[kk].get("ph", ""), "tag": _tag(USERS[kk], kk)[0], "tagc": _tag(USERS[kk], kk)[1],
                      "e": USERS[kk].get("e", {})} for p, kk in top]}
 
@@ -226,7 +288,7 @@ def game_action(path, u, d):
             x["p"] += n
             _GDIRTY["d"] = True
         elif path == "/game/buy":
-            it = next((s_ for s_ in GAME.get(kind, []) if s_[0] == iid), None)
+            it = next((s_ for s_ in game_items().get(kind, []) if s_[0] == iid), None)
             if not it:
                 return {"ok": False, "error": "Немає такого"}
             own = x["o"][kind]
@@ -405,6 +467,24 @@ def give_points(q, n):
     x["p"] = max(0, min(10**12, x.get("p", 0) + n))
     _GDIRTY["d"] = True
     return f"✅ {uname_of(uid)}: {n:+d} балів (тепер {x['p']})"
+
+
+def set_prefix(q, text, color=""):
+    q = (q or "").strip()
+    uid = int(ADMIN_ID) if q.lower() in ("я", "мені", "me", "собі", "self", "") else find_user(q)
+    if uid is None:
+        return "❌ Не знайшов гравця «" + q[:30] + "»"
+    k = str(uid)
+    if k not in USERS:
+        USERS[k] = {"n": "", "u": "", "f": int(time.time()), "l": int(time.time()), "c": 0}
+    text = str(text or "").strip()[:14]
+    if not text:
+        USERS[k].pop("pf", None)
+        _GDIRTY["d"] = True
+        return f"✅ Префікс знято з {uname_of(uid)}"
+    USERS[k]["pf"] = [text, _hex(color, "#3b82f6")]
+    _GDIRTY["d"] = True
+    return f"✅ {uname_of(uid)}: префікс «{text}»"
 
 
 def game_saver():
@@ -623,6 +703,17 @@ def ai_actions(text, owner):
                         done.append(f"✅ Подарунок отримають перші {GIFT_TOTAL} відвідувачів")
                     except (ValueError, IndexError):
                         done.append("❌ Формат: [[АКЦІЯ: табличок=5]]")
+                elif m.upper().startswith("ПРЕФІКС"):
+                    pr = [x_.strip() for x_ in m.split(":", 1)[1].split("|")] + ["", "", ""] if ":" in m else ["", "", ""]
+                    done.append(set_prefix(pr[0], pr[1], pr[2]))
+                    store_save()
+                elif m.upper().startswith("ОФОРМЛЕННЯ_ДОДАТИ"):
+                    pr = [x_.strip() for x_ in m.split(":", 1)[1].split("|")] + ["", "", "", "", ""]
+                    done.append(gitem_add(pr[0], pr[1], pr[2] or 0, pr[3], pr[4]))
+                    store_save()
+                elif m.upper().startswith("ОФОРМЛЕННЯ_ВИДАЛИТИ"):
+                    done.append(gitem_del(m.split(":", 1)[1] if ":" in m else ""))
+                    store_save()
                 elif m.upper().startswith("ПРИЗ_ВИДАЛИТИ"):
                     done.append(wheel_del(m.split(":", 1)[1]))
                 elif m.upper().startswith("ПРИЗ"):
@@ -889,7 +980,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT, "wh": WHEEL}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT, "wh": WHEEL, "gc": GCUST}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -928,6 +1019,8 @@ def store_load():
             GAMEON["on"] = bool(d.get("gm", 0))
             if d.get("wh") and d["wh"].get("prizes"):
                 WHEEL["cost"], WHEEL["prizes"] = int(d["wh"].get("cost", 100)), d["wh"]["prizes"]
+            if isinstance(d.get("gc"), dict):
+                GCUST["items"], GCUST["hide"] = d["gc"].get("items", {}), d["gc"].get("hide", [])
             FEAT.update({k_: bool(v_) for k_, v_ in (d.get("ft") or {}).items() if k_ in FEAT})
             for w in WIN:  # earlier visitors we still know about: gift winners
                 if str(w["id"]) not in USERS:
@@ -1235,6 +1328,14 @@ class H(SimpleHTTPRequestHandler):
             return self._json({"id": tiktok_id((q.get("u") or [""])[0][:200])})
         elif path == "/vst.mp4":
             return self._serve_video(ROOT / "vst.mp4")
+        elif path == "/manifest.webmanifest":
+            b_ = (ROOT / "manifest.webmanifest").read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/manifest+json; charset=utf-8")
+            self.send_header("Content-Length", str(len(b_)))
+            self.end_headers()
+            self.wfile.write(b_)
+            return
         elif not path.lower().endswith((".jpg", ".png", ".html")):
             return self._json({"ok": False}, 404)
         return super().do_GET()
@@ -1301,7 +1402,7 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({"ok": False, "error": "too big"}, 413)
         except ValueError:
             return self._json({"ok": False}, 400)
-        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/admin/feat", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip", "/game/spin", "/admin/wheel"):
+        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/admin/feat", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip", "/game/spin", "/admin/wheel", "/admin/gitem", "/admin/prefix"):
             return self._admin(path)
         if path != "/order":
             return self._json({"ok": False}, 404)
@@ -1422,8 +1523,31 @@ class H(SimpleHTTPRequestHandler):
         if path == "/admin/users":
             with LOCK:
                 lst = sorted(USERS.items(), key=lambda kv: -kv[1].get("l", 0))
-                return self._json({"ok": True, "users": [dict(v, id=int(k), ban=int(k) in BANNED) for k, v in lst[:150]],
+                return self._json({"ok": True, "users": [dict(v, id=int(k), ban=int(k) in BANNED, p=v.get("p", 0)) for k, v in lst[:150]],
                                    "total": len(USERS), "banned": len(BANNED)})
+        if path == "/admin/prefix":
+            with LOCK:
+                msg = set_prefix(str(d.get("who", "me")), d.get("t", ""), d.get("c", ""))
+                if msg.startswith("❌"):
+                    return self._json({"ok": False, "error": msg})
+                store_save()
+                return self._json({"ok": True, "msg": msg})
+        if path == "/admin/gitem":
+            with LOCK:
+                a = d.get("act")
+                if a == "add":
+                    msg = gitem_add(d.get("kind", ""), d.get("t", ""), d.get("price", 0), d.get("c1", ""), d.get("c2", ""))
+                elif a == "del":
+                    msg = gitem_del(d.get("id", ""))
+                elif a == "restore":
+                    GCUST["hide"].clear()
+                    msg = "✅ Стандартні повернуто"
+                else:
+                    msg = "❌ Невідома дія"
+                if msg.startswith("❌"):
+                    return self._json({"ok": False, "error": msg})
+                store_save()
+                return self._json({"ok": True, "msg": msg})
         if path == "/admin/wheel":
             with LOCK:
                 a = d.get("act")

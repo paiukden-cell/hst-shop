@@ -3,6 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#040a1c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VST SHOP">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>VST Shop</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
@@ -569,7 +577,8 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
 <footer class="hst">#VST</footer>
 
 <button class="gear" id="gear" aria-label="Налаштування"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 01-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 010-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 014 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 010 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
-<div class="pop" id="pop"><div class="row"><span>Liquid Glass</span><button class="sw" id="sw" role="switch" aria-checked="true" aria-label="Liquid Glass"></button></div>
+<div class="pop" id="pop"><div class="row" id="a2hRow"><span>Додати на екран</span><button class="btn" id="a2hBtn" style="padding:8px 14px;font-size:11px">Додати</button></div>
+<div class="row"><span>Liquid Glass</span><button class="sw" id="sw" role="switch" aria-checked="true" aria-label="Liquid Glass"></button></div>
 <div class="row" id="devRow" hidden><span>Developer</span><button class="sw" id="devSw" role="switch" aria-checked="false" aria-label="Developer"></button></div>
 <div class="row" id="tbRow" hidden><span>Вкладки</span><button class="btn" id="tbBtn" style="padding:8px 14px;font-size:11px">Керувати</button></div>
 <div class="row" id="usRow" hidden><span>Користувачі</span><button class="btn" id="usBtn" style="padding:8px 14px;font-size:11px">Бан</button></div>
@@ -1025,6 +1034,11 @@ function glitchSwitch(cb){
       root.style.filter="contrast("+(1+.5*k)+") saturate("+(1+1.2*k)+") hue-rotate("+((Math.random()-.5)*70*k)+"deg)"; ov.style.opacity=Math.min(1,.35+k); nz.style.backgroundPosition=(Math.random()*20)+"px "+(Math.random()*20)+"px,"+(Math.random()*20)+"px "+(Math.random()*20)+"px"; }
     requestAnimationFrame(f); })(T0);
 }
+
+document.getElementById("a2hBtn").onclick=()=>{
+  if(tg&&tg.addToHomeScreen){ try{ tg.addToHomeScreen(); return; }catch(e){} }
+  const msg="Щоб додати магазин на головний екран: у Telegram натисни ⋯ (меню міні-застосунку) → «Додати на головний екран». Або відкрий сайт у Safari → Поділитися → «На початковий екран».";
+  if(tg&&tg.showAlert) tg.showAlert(msg); else alert(msg); };
 let GWROT=0, GSPIN=false;
 function gWheelDraw(){ const cv=document.getElementById("gWc"); if(!cv||!GM||!GM.wheel) return; const P=GM.wheel.prizes, n=P.length, x=cv.getContext("2d"), R=150;
   x.clearRect(0,0,300,300); const cols=["#3b82f6","#f59e0b","#10b981","#ef4444","#8b5cf6","#06b6d4","#ec4899","#84cc16","#f97316","#14b8a6","#6366f1","#eab308"];
@@ -1063,7 +1077,14 @@ function gAv(ph,name,frame,id){ ph=ph||(id?"avatar?u="+id:""); return '<div clas
 function gPrev(m,e,withBtn){
   return '<div class="gprev bg-'+esc(e.bg||"none")+' fx-'+esc(e.fx||"none")+'"><div class="fxo"></div>'+gAv(m.ph,m.name,e.frame,m.id)+
    '<div class="gbar pn-'+esc(e.panel||"none")+'"><div class="gname">'+gTag(m.tag,m.tagc)+esc(m.name)+'</div><div class="gpts"><b id="'+(withBtn?"gPts":"gPts2")+'">'+(m.p+(withBtn?GPEND:0))+'</b> балів</div></div></div>'; }
-function gRender(){ if(!GM) return; $("#gProf").innerHTML=gPrev(GM,GM.e,true); gWheelDraw(); }
+function gCss(){ if(!GM) return; let st=document.getElementById("gcCss"); if(!st){ st=document.createElement("style"); st.id="gcCss"; document.head.appendChild(st); }
+  let c=""; const I=GM.items||{};
+  (I.bg||[]).forEach(i=>{ if(i.c1) c+='.bg-'+i.id+'{background:radial-gradient(circle at 50% 120%,'+i.c2+'88,transparent 60%),linear-gradient(160deg,'+i.c1+','+i.c2+')}'; });
+  (I.frame||[]).forEach(i=>{ if(i.c1) c+='.gav.fr-'+i.id+'{border:3px solid '+i.c1+';box-shadow:0 0 14px '+i.c2+',inset 0 0 8px '+i.c2+'}'; });
+  (I.fx||[]).forEach(i=>{ if(i.c1) c+='.fx-'+i.id+' .fxo{box-shadow:inset 0 0 40px '+i.c1+';background:radial-gradient(circle at 20% 30%,'+i.c2+'aa 0 2px,transparent 3px),radial-gradient(circle at 75% 70%,'+i.c2+'aa 0 2px,transparent 3px);animation:a_glow2 2.4s ease-in-out infinite}'; });
+  (I.panel||[]).forEach(i=>{ if(i.c1) c+='.pn-'+i.id+'{border-color:'+i.c1+'!important;background:linear-gradient(135deg,color-mix(in srgb,'+i.c1+' 45%,transparent),color-mix(in srgb,'+i.c2+' 30%,transparent))!important;box-shadow:0 0 12px color-mix(in srgb,'+i.c1+' 50%,transparent)}'; });
+  st.textContent=c; }
+function gRender(){ if(!GM) return; gCss(); $("#gProf").innerHTML=gPrev(GM,GM.e,true); gWheelDraw(); }
 function gThumb(kind,it){
   if(kind==="bg") return '<div class="gth bg-'+it.id+'"></div>';
   if(kind==="frame") return '<div class="gth">'+gAv("", "Aa", it.id)+'</div>';
@@ -1072,15 +1093,16 @@ function gThumb(kind,it){
   return '<div class="gth"><span style="font-size:20px;color:'+esc(it.color)+'">'+esc(it.t)+'</span></div>'; }
 function openCust(){
   PV={}; renderCust(); $("#sheet").classList.add("on"); }
-function renderCust(){
+function renderCust(){ gCss();
   const m=GM, e=Object.assign({},m.e,PV), items=m.items[GTAB], cur=PV[GTAB]!==undefined?PV[GTAB]:m.e[GTAB];
-  const pm=Object.assign({},m); if(PV.status!==undefined){ const it=m.items.status.find(x=>x.id===PV.status); if(m.tag!=="STREET RIDER"){ pm.tag=it?it.t:""; pm.tagc=it?it.color:""; } }
+  const pm=Object.assign({},m); if(PV.status!==undefined){ const it=m.items.status.find(x=>x.id===PV.status); if(!m.owner){ pm.tag=it?it.t:""; pm.tagc=it?it.color:""; } }
   const sel=items.find(x=>x.id===cur), own=sel&&m.o[GTAB].includes(sel.id), equipped=m.e[GTAB]===cur;
   let act="";
   if(sel){ if(own) act='<button class="btn full gact" id="gDo" '+(equipped?"disabled":"")+'>'+(equipped?"Вибрано":"Вибрати")+'</button>';
     else if(m.p>=sel.price) act='<button class="btn full gact" id="gDo">Купити за '+sel.price.toLocaleString("uk")+' балів</button>';
     else act='<button class="btn full gact" disabled>Не вистачає '+(sel.price-m.p).toLocaleString("uk")+' балів</button>'; }
-  const own_=m.tag==="STREET RIDER"?'<div class="card" style="margin-top:16px"><b>Тільки для тебе (тест)</b><div style="display:flex;gap:8px;margin:10px 0"><input id="gGive" inputmode="numeric" placeholder="Скільки балів собі" style="flex:1"><button class="btn" id="gGiveBtn" style="padding:8px 14px">Нарахувати</button></div><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px">Вкладка «Статуси» для всіх</span><button class="sw'+(GAMEALL?" on":"")+'" id="gVis" role="switch" aria-checked="'+(GAMEALL?"true":"false")+'"></button></div></div>':"";
+  const own_=m.owner?'<div class="card" style="margin-top:16px"><b>Тільки для тебе (тест)</b><div style="display:flex;gap:8px;margin:10px 0"><input id="gGive" inputmode="numeric" placeholder="Скільки балів собі" style="flex:1"><button class="btn" id="gGiveBtn" style="padding:8px 14px">Нарахувати</button></div><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:13px">Вкладка «Статуси» для всіх</span><button class="sw'+(GAMEALL?" on":"")+'" id="gVis" role="switch" aria-checked="'+(GAMEALL?"true":"false")+'"></button></div></div>':"";
+  if(m.owner){ const isC=sel&&String(sel.id).startsWith("c_"); act+='<div class="card" style="margin-top:14px"><b>Керування предметами (тільки ти)</b><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px"><button class="adm-b" id="giAdd" style="flex:1">＋ Додати в «'+(GTABS.find(t=>t[0]===GTAB)||[0,""])[1]+'»</button>'+(sel&&sel.id!=="none"?'<button class="adm-b del" id="giDel" style="flex:1">Видалити «'+esc(sel.t)+'»</button>':"")+'</div><button class="adm-b" id="giPf" style="width:100%;margin-top:8px">Мій префікс (змінити / зняти)</button><button class="adm-b" id="giRes" style="width:100%;margin-top:8px">Повернути видалені стандартні</button></div>'; }
   if(GTAB==="status"&&m.e.status&&!PV.status) act+='<button class="adm-b gact" style="width:100%" id="gOff">Зняти роль</button>';
   $("#panel").innerHTML='<button class="close" onclick="closeSheet()">✕</button><h3>Оформлення профілю</h3>'+gPrev(pm,e,false)+
    '<div style="display:flex;justify-content:space-between;margin:14px 0 6px"><span>Баланс</span><b id="gBal">'+m.p.toLocaleString("uk")+' балів</b></div>'+
@@ -1091,9 +1113,35 @@ function renderCust(){
     if(ev.target.closest("#gGiveBtn")){ const v=$("#gGive").value.replace(/\s/g,""); if(!v) return; const j=await post("admin/give",{who:"me",n:v}); if(j.ok){ const s2=await post("game/state",{}); if(s2.ok){ GM=s2; gRender(); renderCust(); } if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); } else if(tg&&tg.showAlert) tg.showAlert(j.error||"Помилка"); return; }
     if(ev.target.closest("#gVis")){ const j=await post("admin/gamevis",{on:!GAMEALL}); if(j.ok){ GAMEALL=j.on; renderCust(); } return; } const t=ev.target.closest("[data-gt]"); if(t){ GTAB=t.dataset.gt; PV={}; renderCust(); return; }
     const i=ev.target.closest("[data-gi]"); if(i){ PV={}; PV[GTAB]=i.dataset.gi; renderCust(); return; }
+    if(ev.target.closest("#giPf")){ openPrefix("me","себе",()=>renderCust()); return; }
+    if(ev.target.closest("#giAdd")){ openItemForm(); return; }
+    if(ev.target.closest("#giDel")){ const id=PV[GTAB]!==undefined?PV[GTAB]:GM.e[GTAB]; const it=GM.items[GTAB].find(x=>x.id===id); if(!it) return;
+      ask("Видалити «"+it.t+"» з магазину оформлення?",async()=>{ const j=await post("admin/gitem",{act:"del",id:it.id}); if(j.ok){ PV={}; const s2=await post("game/state",{}); if(s2.ok){ GM=s2; gRender(); } openCust(); } else if(tg&&tg.showAlert) tg.showAlert(j.error||"Помилка"); }); return; }
+    if(ev.target.closest("#giRes")){ const j=await post("admin/gitem",{act:"restore"}); if(j.ok){ const s2=await post("game/state",{}); if(s2.ok){ GM=s2; gRender(); } renderCust(); } return; }
     if(ev.target.closest("#gOff")){ await gCall("game/equip",{kind:"status",id:""}); PV={}; renderCust(); return; }
     if(ev.target.closest("#gDo")){ const id=PV[GTAB]!==undefined?PV[GTAB]:GM.e[GTAB]; const own=GM.o[GTAB].includes(id);
       const j=await gCall(own?"game/equip":"game/buy",{kind:GTAB,id}); if(!j.ok&&tg&&tg.showAlert) tg.showAlert(j.error||"Помилка"); else if(j.ok&&tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); PV={}; renderCust(); } }; }
+function openPrefix(who,name,back){
+  $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Префікс для ${esc(name)}</h3><div class="sum">Будь-який напис перед ніком. Бачать усі.</div>
+  <label>Текст (до 14 символів)</label><input id="pf_t" maxlength="14" placeholder="Напр. KGO">
+  <label>Колір</label><input id="pf_c" type="color" value="#ff3b6b" style="height:44px;padding:4px">
+  <div class="err" id="pf_err"></div><button class="btn full" style="margin-top:16px" id="pf_ok">Дати префікс</button>
+  <button class="adm-b del" style="width:100%;margin-top:10px" id="pf_off">Зняти префікс</button><button class="adm-b" style="width:100%;margin-top:10px" id="pf_bk">← Назад</button>`;
+  $("#pf_bk").onclick=back;
+  const go=async t=>{ const j=await post("admin/prefix",{who,t,c:$("#pf_c").value}); if(j.ok){ const s2=await post("game/state",{}); if(s2.ok){ GM=s2; gRender(); } if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); back(); } else { $("#pf_err").textContent=j.error||"Помилка"; } };
+  $("#pf_ok").onclick=()=>{ const t=$("#pf_t").value.trim(); if(!t){ $("#pf_err").textContent="Вкажи текст"; return; } go(t); }; $("#pf_off").onclick=()=>go(""); }
+function openItemForm(){
+  const nm=(GTABS.find(t=>t[0]===GTAB)||[0,""])[1], st=GTAB==="status";
+  $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Новий предмет: ${esc(nm)}</h3><div class="sum">З'явиться в магазині оформлення в усіх гравців.</div>
+  <label>Назва</label><input id="gi_t" maxlength="20" placeholder="${st?"Напр. BOSS":"Напр. Червоний захід"}">
+  <label>Ціна в балах (0 — безкоштовно)</label><input id="gi_p" inputmode="numeric" value="1000">
+  <label>${st?"Колір напису":"Колір 1"}</label><input id="gi_a" type="color" value="#3b82f6" style="height:44px;padding:4px">
+  ${st?"":'<label>Колір 2</label><input id="gi_b" type="color" value="#8b5cf6" style="height:44px;padding:4px">'}
+  <div class="err" id="gi_err"></div><button class="btn full" style="margin-top:16px" id="gi_ok">Додати</button><button class="adm-b" style="width:100%;margin-top:10px" id="gi_bk">← Назад</button>`;
+  $("#gi_bk").onclick=()=>renderCust();
+  $("#gi_ok").onclick=async()=>{ const t=$("#gi_t").value.trim(); if(!t){ $("#gi_err").textContent="Вкажи назву"; return; } $("#gi_ok").disabled=true;
+    const j=await post("admin/gitem",{act:"add",kind:GTAB,t,price:$("#gi_p").value.replace(/\s/g,""),c1:$("#gi_a").value,c2:st?"":$("#gi_b").value});
+    if(j.ok){ const s2=await post("game/state",{}); if(s2.ok){ GM=s2; gRender(); } PV={}; renderCust(); } else { $("#gi_ok").disabled=false; $("#gi_err").textContent=j.error||"Помилка"; } }; }
 async function openRank(){
   $("#panel").innerHTML='<button class="close" onclick="closeSheet()">✕</button><h3>Рейтинг гравців</h3><div class="sum">Топ за балами</div><div id="rkL">Завантаження…</div>'; $("#sheet").classList.add("on");
   const j=await post("game/state",{}); if(!j.ok){ $("#rkL").textContent=j.error||"Помилка"; return; } GM=j; gRender();
@@ -1191,6 +1239,15 @@ async function openFeat(){
     const r=await post("admin/feat",{key:b.dataset.f,on}); if(!r.ok){ b.classList.toggle("on"); return; }
     const st=await (await fetch("products")).json(); if(st&&st.items) applyState(st); const m=await post("me",{}); GAMEON=!!m.game; GAMEALL=!!m.gameall; MAINT=!!m.maint; gameVis();
     const c=await (await fetch("config")).json(); CFG.ai=!!c.ai; syncAi(); if(tg&&tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); }; }
+function openGive(id,name,cur){
+  $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Нарахувати бали</h3><div class="sum"><b>${esc(name)}</b><br>Зараз: ${cur.toLocaleString("uk")} балів</div>
+  <input id="gv_n" inputmode="numeric" placeholder="Скільки балів (мінус — забрати)" style="margin-bottom:10px">
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${[100,500,1000,5000,10000,100000].map(n=>`<button type="button" class="adm-b" data-q="${n}" style="flex:none;padding:8px 12px">+${n.toLocaleString("uk")}</button>`).join("")}</div>
+  <div class="err" id="gv_err"></div><button class="btn full" id="gv_ok">Нарахувати</button><button class="adm-b" style="width:100%;margin-top:10px" id="gv_pf">Дати префікс</button><button class="adm-b" style="width:100%;margin-top:10px" id="gv_back">← Назад до списку</button>`;
+  $("#panel").onclick=e=>{ const q=e.target.closest("[data-q]"); if(q) $("#gv_n").value=q.dataset.q; };
+  $("#gv_back").onclick=()=>openUsers(); $("#gv_pf").onclick=()=>openPrefix(id,name,()=>openGive(id,name,cur));
+  $("#gv_ok").onclick=async()=>{ const v=$("#gv_n").value.replace(/\s/g,""); if(!/^-?\d+$/.test(v)||+v===0){ $("#gv_err").textContent="Вкажи число, наприклад 500"; return; }
+    $("#gv_ok").disabled=true; const j=await post("admin/give",{who:id,n:v}); if(j.ok){ if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); openUsers(); } else { $("#gv_ok").disabled=false; $("#gv_err").textContent=j.error||"Помилка"; } }; }
 async function openUsers(){
   $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Користувачі</h3><div class="sum">Завантаження…</div>`;
   $("#sheet").classList.add("on");
@@ -1199,9 +1256,9 @@ async function openUsers(){
   const ago=t=>{ const m=Math.max(0,(Date.now()/1000-t)/60|0); return m<60?m+" хв":m<1440?(m/60|0)+" год":(m/1440|0)+" дн"; };
   $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Користувачі</h3><div class="sum">Усього: ${j.total} · забанено: ${j.banned}. Тапни кнопку, щоб забанити / розбанити.</div>
   <input id="u_q" placeholder="Пошук за ім'ям, @username або id" style="margin-bottom:10px">
-  <div id="u_list">${j.users.map(u=>`<div class="bed" data-s="${esc((u.n+" "+u.u+" "+u.id).toLowerCase())}"><b>${u.ban?"🚫 ":""}${esc(u.u?"@"+u.u:(u.n||"без імені"))}<small style="display:block;font-weight:400;color:var(--muted)">${esc(u.n||"")} · id ${u.id} · ${u.c}× · ${ago(u.l)} тому</small></b><div class="bt"><button data-b="${u.id}" data-on="${u.ban?0:1}">${u.ban?"Розбанити":"Забанити"}</button></div></div>`).join("")||"<div class='sum'>Поки нікого</div>"}</div>`;
+  <div id="u_list">${j.users.map(u=>`<div class="bed" data-s="${esc((u.n+" "+u.u+" "+u.id).toLowerCase())}"><b>${u.ban?"🚫 ":""}${esc(u.u?"@"+u.u:(u.n||"без імені"))}<small style="display:block;font-weight:400;color:var(--muted)">${esc(u.n||"")} · id ${u.id} · ${u.c}× · ${ago(u.l)} тому · ${(u.p||0).toLocaleString("uk")} балів</small></b><div class="bt"><button data-g="${u.id}" data-gn="${esc(u.u?"@"+u.u:(u.n||u.id))}" data-gp="${u.p||0}">Бали</button> <button data-b="${u.id}" data-on="${u.ban?0:1}">${u.ban?"Розбанити":"Забанити"}</button></div></div>`).join("")||"<div class='sum'>Поки нікого</div>"}</div>`;
   $("#u_q").oninput=e=>{ const q=e.target.value.toLowerCase(); document.querySelectorAll("#u_list .bed").forEach(x=>x.hidden=!x.dataset.s.includes(q)); };
-  $("#u_list").onclick=async e=>{ const b=e.target.closest("[data-b]"); if(!b) return; b.disabled=true; const r=await post("admin/ban",{id:b.dataset.b,on:b.dataset.on==="1"}); if(r.ok) openUsers(); else{ b.disabled=false; if(tg&&tg.showAlert) tg.showAlert(r.error||"Помилка"); } };
+  $("#u_list").onclick=async e=>{ const g=e.target.closest("[data-g]"); if(g){ openGive(g.dataset.g,g.dataset.gn,+g.dataset.gp); return; } const b=e.target.closest("[data-b]"); if(!b) return; b.disabled=true; const r=await post("admin/ban",{id:b.dataset.b,on:b.dataset.on==="1"}); if(r.ok) openUsers(); else{ b.disabled=false; if(tg&&tg.showAlert) tg.showAlert(r.error||"Помилка"); } };
 }
 function openTabs(){
   const row=(id,t,hid)=>`<div class="bed"><b>${esc(t)}</b><div class="bt"><button data-hide="${id}">${hid?"Показати":"Сховати"}</button></div></div>`;
