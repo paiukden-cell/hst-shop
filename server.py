@@ -1055,11 +1055,32 @@ def send_doc(text):
         return None
 
 
+def edit_doc(mid, text):
+    """Replace the file inside the already pinned message: no new message, no new pin, no chat spam."""
+    b = "----vstedit"
+    media = json.dumps({"type": "document", "media": "attach://f", "caption": DATA_HEAD})
+    body = (f'--{b}\r\nContent-Disposition: form-data; name="chat_id"\r\n\r\n{ADMIN_ID}\r\n'
+            f'--{b}\r\nContent-Disposition: form-data; name="message_id"\r\n\r\n{mid}\r\n'
+            f'--{b}\r\nContent-Disposition: form-data; name="media"\r\n\r\n{media}\r\n'
+            f'--{b}\r\nContent-Disposition: form-data; name="f"; filename="vst-data.json"\r\nContent-Type: application/json\r\n\r\n').encode() \
+           + text.encode("utf-8") + f"\r\n--{b}--\r\n".encode()
+    req = urllib.request.Request(f"{API}/editMessageMedia", body, {"Content-Type": f"multipart/form-data; boundary={b}"})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return bool(json.load(r).get("ok"))
+    except Exception as e:
+        print("edit_doc error", e)
+        return False
+
+
 def store_save():
     text = _dump()
     if text == _st["last"]:
         return True
     if len(text) > 3900 or _st.get("kind") == "doc":
+        if _st.get("kind") == "doc" and _st["mid"] and edit_doc(_st["mid"], text):
+            _st["last"] = text
+            return True
         mid = send_doc(text)
         if not mid:
             return False
