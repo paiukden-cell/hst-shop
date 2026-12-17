@@ -582,6 +582,7 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
 <div class="row" id="devRow" hidden><span>Developer</span><button class="sw" id="devSw" role="switch" aria-checked="false" aria-label="Developer"></button></div>
 <div class="row" id="tbRow" hidden><span>Вкладки</span><button class="btn" id="tbBtn" style="padding:8px 14px;font-size:11px">Керувати</button></div>
 <div class="row" id="usRow" hidden><span>Користувачі</span><button class="btn" id="usBtn" style="padding:8px 14px;font-size:11px">Бан</button></div>
+<div class="row" id="btRow" hidden><span>🧪 Бета: зміни бачиш лише ти</span><button class="btn" id="btBtn" style="padding:8px 14px;font-size:11px">Скинути</button></div>
 <div class="row" id="feRow" hidden><span>Перемикачі функцій</span><button class="btn" id="feBtn" style="padding:8px 14px;font-size:11px">Всі</button></div>
 <div class="row" id="thRow" hidden><span>Оформлення</span><button class="btn" id="thBtn" style="padding:8px 14px;font-size:11px">Змінити</button></div>
 <div class="row" id="mtRow" hidden><span>Технічні роботи</span><button class="sw" id="mtSw" role="switch" aria-checked="false" aria-label="Технічні роботи"></button></div></div>
@@ -595,7 +596,7 @@ const CFG = {
     {id:"keychain",name:"Брелок HST",    price:100, img:"keychain.jpg?v=3", desc:"Брелок з логотипом HST."},
     {id:"stickers",name:"Стікерпак HST", out:true, price:200, img:"stickers.jpg?v=3", desc:"Набір вінілових стікерів HST."}
   ],
-  manager: "", tiktok: "", youtube: "", jar: ""   // перезаписується з /config
+  manager: "", tiktok: "", youtube: "", jar: "", stars: null   // перезаписується з /config
 };
 const tg = window.Telegram && Telegram.WebApp;
 if (tg){ tg.ready(); tg.expand(); }
@@ -626,7 +627,7 @@ $("#theme").onclick=()=>{
 
 // catalog
 const esc=t=>String(t==null?"":t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const BUILTIN=CFG.products.slice(); let isAdmin=false, devOn=false, MAINT=false, OVR={}, EXTRA=[]; try{devOn=localStorage.getItem("dev")==="1"}catch(e){}
+const BUILTIN=CFG.products.slice(); let isAdmin=false, isOwner=false, BETA=false, devOn=false, MAINT=false, OVR={}, EXTRA=[]; try{devOn=localStorage.getItem("dev")==="1"}catch(e){}
 const A=()=>isAdmin&&devOn;
 function applyCatalog(){
   const list=[];
@@ -662,7 +663,7 @@ $("#list").onclick=e=>{
 // links from server config
 function open_(url){ if(!url) return; if(tg && url.includes("t.me")) tg.openTelegramLink(url); else if(tg) tg.openLink(url); else window.open(url,"_blank"); }
 fetch("config").then(r=>r.json()).then(c=>{
-  CFG.ai=!!c.ai; syncAi(); CFG.manager=c.manager||""; CFG.tiktok=c.tiktok||""; CFG.youtube=c.youtube||""; CFG.jar=c.jar||"";
+  CFG.ai=!!c.ai; syncAi(); CFG.manager=c.manager||""; CFG.tiktok=c.tiktok||""; CFG.youtube=c.youtube||""; CFG.jar=c.jar||""; CFG.stars=c.stars||null;
   $("#mgrName").textContent = CFG.manager?("@"+CFG.manager):"";
 }).catch(()=>{});
 $("#adBtn").onclick=e=>{e.preventDefault(); open_(CFG.manager?`https://t.me/${CFG.manager}`:"")};
@@ -672,7 +673,9 @@ $("#ttBtn").onclick=e=>{e.preventDefault(); open_(CFG.tiktok)};
 
 // order
 let cur=null, qty=1, dlv="np", npVal="", pay="cod";
-const PN={cod:"Оплата при отриманні",online:"Карткою онлайн / Apple Pay"};
+const PN={cod:"Оплата при отриманні",online:"Карткою онлайн / Apple Pay",stars:"Зірки Telegram ⭐"};
+function starsOk(){ return !!(CFG.stars&&CFG.stars.on&&tg&&tg.openInvoice); }
+function starsN(uah){ return Math.max(1,Math.ceil(uah/((CFG.stars&&CFG.stars.rate)||0.6))); }
 function setP(x){ keep(); const e=document.getElementById("f_np"); if(e) npVal=e.value; pay=x; render(); restore(); }
 const DN={pickup:"Самовивіз",np:"Нова Пошта",up:"Укрпошта"};
 function setD(d){ const e=document.getElementById("f_np"); if(e) npVal=e.value; keep(); dlv=d; render(); restore(); }
@@ -680,7 +683,7 @@ const fields=["f_name","f_phone","f_note"]; let saved={};
 function keep(){ fields.forEach(f=>{const e=document.getElementById(f); if(e) saved[f]=e.value}); }
 function restore(){ fields.forEach(f=>{const e=document.getElementById(f); if(e && saved[f]!==undefined) e.value=saved[f]}); }
 function openOrder(id){
-  cur=CFG.products.find(p=>p.id===id); qty=1; saved={}; render(); const pn=document.getElementById('panel'); pn.classList.add('first'); setTimeout(()=>pn.classList.remove('first'),900);
+  cur=CFG.products.find(p=>p.id===id); qty=1; saved={}; if(pay==="stars"&&!starsOk()) pay="cod"; render(); const pn=document.getElementById('panel'); pn.classList.add('first'); setTimeout(()=>pn.classList.remove('first'),900);
   $("#sheet").classList.add("on");
 }
 function render(){
@@ -706,13 +709,14 @@ function render(){
   <div class="pays">
     <button type="button" class="chip ${pay==="cod"?"on":""}" onclick="setP('cod')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="12" rx="2"/><circle cx="12" cy="13" r="2.5"/></svg>При отриманні</button>
     ${CFG.jar?`<button type="button" class="chip ${pay==="online"?"on":""}" onclick="setP('online')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18"/></svg>Карткою / Apple Pay</button>`:""}
+    ${starsOk()?`<button type="button" class="chip ${pay==="stars"?"on":""}" onclick="setP('stars')">⭐ Зірки Telegram</button>`:""}
   </div>
   <label>Коментар (необов'язково)</label><textarea id="f_note" rows="2"></textarea>
   <div class="err" id="err"></div>
-  <button class="btn full" style="margin-top:16px" id="send" onclick="send()">Підтвердити замовлення</button>`;
+  <button class="btn full" style="margin-top:16px" id="send" onclick="send()">${pay==="stars"?"Оплатити "+starsN(cur.price*qty)+" ⭐":"Підтвердити замовлення"}</button>`;
 }
 function setC(c){ keep(); const e=document.getElementById('f_np'); if(e) npVal=e.value; pcol[cur.id]=c; render(); restore(); }
-function chg(d){qty=Math.max(1,Math.min(50,qty+d));$("#q").textContent=qty;$("#tot").textContent=cur.price*qty+" грн"}
+function chg(d){qty=Math.max(1,Math.min(50,qty+d));$("#q").textContent=qty;$("#tot").textContent=cur.price*qty+" грн"; if(pay==="stars"&&$("#send")) $("#send").textContent="Оплатити "+starsN(cur.price*qty)+" ⭐"}
 function payNow(sum){ const u=CFG.jar+(CFG.jar.includes('?')?'&':'?')+'a='+sum+'&t='+encodeURIComponent('VST замовлення'); open_(u); }
 function closeSheet(){$("#sheet").classList.remove("on")}
 $("#sheet").onclick=e=>{if(e.target.id==="sheet")closeSheet()};
@@ -721,6 +725,16 @@ async function send(){
   const er=$("#err");
   if(d.name.length<2||d.phone.replace(/\D/g,"").length<9||(dlv!=="pickup"&&d.np.length<3)){er.textContent="Заповни ім'я, телефон і дані для отримання.";er.style.display="block";er.classList.remove("shk");void er.offsetWidth;er.classList.add("shk");if(tg&&tg.HapticFeedback)tg.HapticFeedback.notificationOccurred("error");return}
   $("#send").disabled=true;$("#send").textContent="Відправляю...";
+  if(pay==="stars"){
+    try{
+      d.pid=cur.id; const r=await fetch("pay",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}); const j=await r.json();
+      if(!j.ok) throw new Error(j.error||"");
+      $("#send").disabled=false; $("#send").textContent="Оплатити "+j.stars+" ⭐";
+      tg.openInvoice(j.link,st=>{
+        if(st==="paid"){ $("#panel").innerHTML=`<div class="done"><div class="ok"><svg viewBox="0 0 52 52" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><circle class="cc" cx="26" cy="26" r="23"/><path class="ck" d="M15 27l8 8 15-17"/></svg></div><h3>Оплачено ⭐</h3><p class="sum">Дякуємо! Замовлення прийнято, менеджер скоро зв'яжеться з тобою.</p><button class="btn full" onclick="closeSheet()">Закрити</button></div>`; confetti(); if(tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); }
+        else if(st==="failed"){ er.textContent="Оплата не пройшла. Спробуй ще раз."; er.style.display="block"; } });
+    }catch(e){ er.textContent=(e&&e.message)||"Не вдалося створити оплату. Спробуй ще раз."; er.style.display="block"; $("#send").disabled=false; $("#send").textContent="Оплатити ⭐"; }
+    return; }
   try{
     const r=await fetch("order",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)});
     if(!r.ok) throw 0;
@@ -777,7 +791,7 @@ document.getElementById("nav").addEventListener("click",e=>{const b=e.target.clo
 
 function syncDev(){
   const dr=document.getElementById("devRow"), mr=document.getElementById("mtRow"); if(!dr) return;
-  dr.hidden=!isAdmin; mr.hidden=!(isAdmin&&devOn); document.getElementById("thRow").hidden=mr.hidden; document.getElementById("tbRow").hidden=mr.hidden; document.getElementById("usRow").hidden=mr.hidden; document.getElementById("feRow").hidden=mr.hidden;
+  dr.hidden=!isAdmin; const ad_=isAdmin&&devOn, ow_=isOwner&&devOn; mr.hidden=!ow_; document.getElementById("thRow").hidden=!ad_; document.getElementById("tbRow").hidden=!ad_; document.getElementById("usRow").hidden=!ow_; document.getElementById("feRow").hidden=!ow_; document.getElementById("btRow").hidden=!(BETA&&ad_);
   document.querySelectorAll("[data-ed]").forEach(el=>el.classList.toggle("edt",A())); syncAi();
   const d=document.getElementById("devSw"), m=document.getElementById("mtSw");
   d.classList.toggle("on",devOn); d.setAttribute("aria-checked",devOn); m.classList.toggle("on",MAINT); m.setAttribute("aria-checked",MAINT);
@@ -785,6 +799,7 @@ function syncDev(){
 document.getElementById("devSw").onclick=e=>{ e.stopPropagation(); devOn=!devOn; try{localStorage.setItem("dev",devOn?"1":"0")}catch(x){} syncDev(); applyCatalog(); renderAds(); renderVideos(); renderTabs(); };
 document.getElementById("thBtn").onclick=e=>{ e.stopPropagation(); openTheme(); };
 document.getElementById("feBtn").onclick=e=>{ e.stopPropagation(); openFeat(); };
+document.getElementById("btBtn").onclick=e=>{ e.stopPropagation(); ask("Скинути всі твої бета-зміни і повернути поточний вигляд магазину?",async()=>{ const j=await post("beta/reset",{}); if(j.ok){ const x=await loadState(); if(x&&x.items) applyState(x); } }); };
 document.getElementById("usBtn").onclick=e=>{ e.stopPropagation(); openUsers(); };
 document.getElementById("tbBtn").onclick=e=>{ e.stopPropagation(); openTabs(); };
 document.getElementById("mtSw").onclick=e=>{ e.stopPropagation(); const on=!MAINT;
@@ -859,8 +874,9 @@ function confetti(){
 // ---- admin: manage products (only ADMIN_ID, checked on the server) ----
 function post(url,body){ return fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({initData:(tg&&tg.initData)||""},body))}).then(r=>r.json().catch(()=>({ok:false})).then(j=>Object.assign({status:r.status},j))); }
 function applyState(j){ EXTRA=j.items||[]; OVR=j.ov||{}; ADS=j.ads||[]; if(j.maint!==undefined) MAINT=!!j.maint; if(j.videos){ VIDEOS=j.videos; renderVideos(); } if(j.tabs){ TABS=j.tabs; HIDEV=j.hide||[]; renderTabs(); } if(j.texts){ TXT=j.texts; applyTexts(); } if(j.theme){ THEMEV=j.theme; applyTheme(); } if(j.stats){ stats=j.stats; if(document.getElementById("ytCnt").hidden===false) showStats(); } applyCatalog(); renderAds(); syncDev(); }
-fetch("products").then(r=>r.json()).then(j=>{ if(j&&j.items) applyState(j); }).catch(()=>{});
-post("me",{}).then(j=>{ document.body.classList.toggle("isadm",!!j.admin); GAMEON=!!j.game; GAMEALL=!!j.gameall; gameVis(); if(j.game&&GM===null) { try{ gLoad(); }catch(e){} } if(j.banned){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0a10;color:#fff;font:600 18px system-ui">🚫 Доступ до магазину заблоковано</div>'; return; } if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.admin){ isAdmin=true; MAINT=!!j.maint; applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
+function loadState(){ return BETA?post("state",{}):fetch("products").then(r=>r.json()); }
+loadState().then(j=>{ if(j&&j.items) applyState(j); }).catch(()=>{});
+post("me",{}).then(j=>{ document.body.classList.toggle("isadm",!!(j.admin||(j.beta&&j.beta.dev))); GAMEON=!!j.game; GAMEALL=!!j.gameall; gameVis(); if(j.game&&GM===null) { try{ gLoad(); }catch(e){} } if(j.banned){ document.body.innerHTML='<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;text-align:center;padding:30px;background:#0b0a10;color:#fff;font:600 18px system-ui">🚫 Доступ до магазину заблоковано</div>'; return; } if(j.gift&&j.gift.won) setTimeout(()=>showGift(j.gift),900); if(j.beta){ BETA=true; if(j.beta.dev){ isAdmin=true; loadState().then(x=>{ if(x&&x.items) applyState(x); }); } } if(j.admin){ isAdmin=true; isOwner=true; MAINT=!!j.maint; } if(j.admin||(j.beta&&j.beta.dev)){ applyCatalog(); renderAds(); renderVideos(); renderTabs(); syncDev(); } }).catch(()=>{});
 function ask(msg,yes){ if(tg&&tg.showConfirm) tg.showConfirm(msg,ok=>{ if(ok) yes(); }); else if(confirm(msg)) yes(); }
 async function adminCall(url,body){ const j=await post(url,body); if(j.ok) applyState(j); else{ const m=j.error||"Помилка"; if(tg&&tg.showAlert) tg.showAlert(m); else alert(m); } return j; }
 function adminAct(b){
@@ -956,7 +972,7 @@ let AIH=[], AIM="auto";
 function syncAi(){ const b=document.getElementById("aiFab"); if(b) b.hidden=!(CFG.ai||A()); }
 function openAi(){
   $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Помічник VST</h3><div class="sum">Питай про товари, ціни, наявність і доставку.</div>
-  <div class="aimodes" id="aiModes">${[["auto","Авто","Підлаштовується під запит"],["shop","Покупки","Допоможе обрати й замовити"],["deep","Детально","Розгорнуті відповіді"]].concat(A()?[["manage","Керування","Накази власника"]]:[["lock","🔒 Керування","Тільки для власника"]]).map(m=>`<button type="button" class="aimd ${m[0]===AIM?"on":""} ${m[0]==="lock"?"lk":""}" data-m="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join("")}</div>
+  <div class="aimodes" id="aiModes">${[["auto","Авто","Підлаштовується під запит"],["shop","Покупки","Допоможе обрати й замовити"],["deep","Детально","Розгорнуті відповіді"]].concat((A()&&isOwner)?[["manage","Керування","Накази власника"]]:[["lock","🔒 Керування","Тільки для власника"]]).map(m=>`<button type="button" class="aimd ${m[0]===AIM?"on":""} ${m[0]==="lock"?"lk":""}" data-m="${m[0]}"><b>${m[1]}</b><span>${m[2]}</span></button>`).join("")}</div>
   <div class="aichat" id="aiLog"></div><div class="airow"><input id="aiIn" maxlength="500" placeholder="Твоє питання…"><button class="btn" id="aiSend">➤</button></div>
   ${A()?'<button class="adm-b" id="aiCfg" style="margin-top:10px;width:100%">Інформація для ШІ (Developer)</button>':""}`;
   $("#sheet").classList.add("on");
@@ -964,7 +980,7 @@ function openAi(){
   if(!AIH.length) add("Привіт! Я помічник магазину VST. Чим допомогти?","bot"); else AIH.forEach(m=>add(m.text,m.role==="user"?"me":"bot"));
   const send=async()=>{ const v=$("#aiIn").value.trim(); if(!v) return; $("#aiIn").value=""; add(v,"me"); AIH.push({role:"user",text:v});
     const w=add("…","bot"); $("#aiSend").disabled=true; const j=await Promise.race([post("ai",{history:AIH.slice(-10),mode:AIM}),new Promise(r=>setTimeout(()=>r({ok:false,error:"ШІ не встиг відповісти. Спробуй ще раз."}),AIM==="deep"?19000:14000))]); $("#aiSend").disabled=false;
-    if(j.ok){ w.textContent=j.text; AIH.push({role:"assistant",text:j.text}); if(j.refresh) fetch("products").then(r=>r.json()).then(x=>{ if(x&&x.items) applyState(x); }).catch(()=>{}); } else{ w.textContent=j.error||"Не вдалось отримати відповідь. Спробуй ще раз або напиши менеджеру."; AIH.pop(); } log.scrollTop=log.scrollHeight; };
+    if(j.ok){ w.textContent=j.text; AIH.push({role:"assistant",text:j.text}); if(j.refresh) loadState().then(x=>{ if(x&&x.items) applyState(x); }).catch(()=>{}); } else{ w.textContent=j.error||"Не вдалось отримати відповідь. Спробуй ще раз або напиши менеджеру."; AIH.pop(); } log.scrollTop=log.scrollHeight; };
   $("#aiModes").onclick=e=>{ const b=e.target.closest(".aimd"); if(!b) return; if(b.dataset.m==="lock"){ if(tg&&tg.showAlert) tg.showAlert("Режим «Керування» доступний тільки власнику магазину."); return; } AIM=b.dataset.m; document.querySelectorAll(".aimd").forEach(x=>x.classList.toggle("on",x===b)); };
   $("#aiSend").onclick=send; $("#aiIn").onkeydown=e=>{ if(e.key==="Enter") send(); };
   const cfg=$("#aiCfg"); if(cfg) cfg.onclick=()=>openText("aiinfo",{dataset:{def:""},textContent:""});
@@ -1048,7 +1064,7 @@ function gWheelDraw(){ const cv=document.getElementById("gWc"); if(!cv||!GM||!GM
   x.beginPath(); x.arc(R,R,16,0,6.3); x.fillStyle="#111"; x.fill(); x.strokeStyle="#fff"; x.lineWidth=3; x.stroke();
   const w=GM.wheel; document.getElementById("gSpin").textContent=w.free?"Крутити безкоштовно":"Крутити за "+w.cost.toLocaleString("uk")+" балів";
   document.getElementById("gSpinInfo").textContent=w.free?"Одне безкоштовне обертання на день":"Баланс: "+GM.p.toLocaleString("uk")+" балів";
-  document.getElementById("gWcfg").hidden=!A(); }
+  document.getElementById("gWcfg").hidden=!(A()&&isOwner); }
 async function gDoSpin(){ if(GSPIN||!GM) return; await gFlush(); GSPIN=true; const b=document.getElementById("gSpin"); b.disabled=true;
   const j=await post("game/spin",{}); if(!j.ok){ GSPIN=false; b.disabled=false; if(tg&&tg.showAlert) tg.showAlert(j.error||"Помилка"); return; }
   const n=j.wheel.prizes.length, cv=document.getElementById("gWc"); const target=360-(j.spin.idx*360/n); GWROT=GWROT-(GWROT%360)+360*6+target; cv.style.transform="rotate("+GWROT+"deg)";
@@ -1237,15 +1253,20 @@ async function openFeat(){
    j.names.map(n=>`<div class="row"><span>${esc(n[1])}</span><button class="sw ${j.flags[n[0]]?"on":""}" data-f="${n[0]}" role="switch" aria-checked="${!!j.flags[n[0]]}"></button></div>`).join("");
   $("#panel").onclick=async e=>{ const b=e.target.closest("[data-f]"); if(!b) return; b.classList.toggle("on"); const on=b.classList.contains("on");
     const r=await post("admin/feat",{key:b.dataset.f,on}); if(!r.ok){ b.classList.toggle("on"); return; }
-    const st=await (await fetch("products")).json(); if(st&&st.items) applyState(st); const m=await post("me",{}); GAMEON=!!m.game; GAMEALL=!!m.gameall; MAINT=!!m.maint; gameVis();
+    const st=await loadState(); if(st&&st.items) applyState(st); const m=await post("me",{}); GAMEON=!!m.game; GAMEALL=!!m.gameall; MAINT=!!m.maint; gameVis();
     const c=await (await fetch("config")).json(); CFG.ai=!!c.ai; syncAi(); if(tg&&tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); }; }
-function openGive(id,name,cur){
+function openGive(id,name,cur,bt){ bt=bt||{dev:0,early:0};
   $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Нарахувати бали</h3><div class="sum"><b>${esc(name)}</b><br>Зараз: ${cur.toLocaleString("uk")} балів</div>
   <input id="gv_n" inputmode="numeric" placeholder="Скільки балів (мінус — забрати)" style="margin-bottom:10px">
   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">${[100,500,1000,5000,10000,100000].map(n=>`<button type="button" class="adm-b" data-q="${n}" style="flex:none;padding:8px 12px">+${n.toLocaleString("uk")}</button>`).join("")}</div>
-  <div class="err" id="gv_err"></div><button class="btn full" id="gv_ok">Нарахувати</button><button class="adm-b" style="width:100%;margin-top:10px" id="gv_pf">Дати префікс</button><button class="adm-b" style="width:100%;margin-top:10px" id="gv_back">← Назад до списку</button>`;
-  $("#panel").onclick=e=>{ const q=e.target.closest("[data-q]"); if(q) $("#gv_n").value=q.dataset.q; };
-  $("#gv_back").onclick=()=>openUsers(); $("#gv_pf").onclick=()=>openPrefix(id,name,()=>openGive(id,name,cur));
+  <div class="err" id="gv_err"></div><button class="btn full" id="gv_ok">Нарахувати</button><button class="adm-b" style="width:100%;margin-top:10px" id="gv_pf">Дати префікс</button>
+  <div class="card" style="margin-top:14px"><b>🧪 Бета-тестер</b><div class="sum" style="margin:6px 0 4px">Бачить магазин як власник і може все міняти, але зміни видно тільки йому.</div>
+  <div class="row"><span>Редагування магазину</span><button class="sw ${bt.dev?"on":""}" data-bt="dev" role="switch"></button></div>
+  <div class="row"><span>Ранні функції (гра, нове)</span><button class="sw ${bt.early?"on":""}" data-bt="early" role="switch"></button></div></div><button class="adm-b" style="width:100%;margin-top:10px" id="gv_back">← Назад до списку</button>`;
+  $("#panel").onclick=async e=>{ const q=e.target.closest("[data-q]"); if(q){ $("#gv_n").value=q.dataset.q; return; }
+    const b=e.target.closest("[data-bt]"); if(b){ b.classList.toggle("on"); const on=b.classList.contains("on"); const k=b.dataset.bt; bt[k]=on?1:0;
+      const j=await post("admin/beta",{who:id,[k]:on}); if(!j.ok){ b.classList.toggle("on"); bt[k]=on?0:1; $("#gv_err").textContent=j.error||"Помилка"; } else if(tg&&tg.HapticFeedback) tg.HapticFeedback.selectionChanged(); } };
+  $("#gv_back").onclick=()=>openUsers(); $("#gv_pf").onclick=()=>openPrefix(id,name,()=>openGive(id,name,cur,bt));
   $("#gv_ok").onclick=async()=>{ const v=$("#gv_n").value.replace(/\s/g,""); if(!/^-?\d+$/.test(v)||+v===0){ $("#gv_err").textContent="Вкажи число, наприклад 500"; return; }
     $("#gv_ok").disabled=true; const j=await post("admin/give",{who:id,n:v}); if(j.ok){ if(tg&&tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success"); openUsers(); } else { $("#gv_ok").disabled=false; $("#gv_err").textContent=j.error||"Помилка"; } }; }
 async function openUsers(){
@@ -1256,9 +1277,9 @@ async function openUsers(){
   const ago=t=>{ const m=Math.max(0,(Date.now()/1000-t)/60|0); return m<60?m+" хв":m<1440?(m/60|0)+" год":(m/1440|0)+" дн"; };
   $("#panel").innerHTML=`<button class="close" onclick="closeSheet()">✕</button><h3>Користувачі</h3><div class="sum">Усього: ${j.total} · забанено: ${j.banned}. Тапни кнопку, щоб забанити / розбанити.</div>
   <input id="u_q" placeholder="Пошук за ім'ям, @username або id" style="margin-bottom:10px">
-  <div id="u_list">${j.users.map(u=>`<div class="bed" data-s="${esc((u.n+" "+u.u+" "+u.id).toLowerCase())}"><b>${u.ban?"🚫 ":""}${esc(u.u?"@"+u.u:(u.n||"без імені"))}<small style="display:block;font-weight:400;color:var(--muted)">${esc(u.n||"")} · id ${u.id} · ${u.c}× · ${ago(u.l)} тому · ${(u.p||0).toLocaleString("uk")} балів</small></b><div class="bt"><button data-g="${u.id}" data-gn="${esc(u.u?"@"+u.u:(u.n||u.id))}" data-gp="${u.p||0}">Бали</button> <button data-b="${u.id}" data-on="${u.ban?0:1}">${u.ban?"Розбанити":"Забанити"}</button></div></div>`).join("")||"<div class='sum'>Поки нікого</div>"}</div>`;
+  <div id="u_list">${j.users.map(u=>`<div class="bed" data-s="${esc((u.n+" "+u.u+" "+u.id).toLowerCase())}"><b>${u.ban?"🚫 ":""}${esc(u.u?"@"+u.u:(u.n||"без імені"))}<small style="display:block;font-weight:400;color:var(--muted)">${esc(u.n||"")} · id ${u.id} · ${u.c}× · ${ago(u.l)} тому · ${(u.p||0).toLocaleString("uk")} балів</small></b><div class="bt"><button data-g="${u.id}" data-gn="${esc(u.u?"@"+u.u:(u.n||u.id))}" data-gp="${u.p||0}" data-gb="${esc(JSON.stringify(u.bt||null))}">Бали</button> <button data-b="${u.id}" data-on="${u.ban?0:1}">${u.ban?"Розбанити":"Забанити"}</button></div></div>`).join("")||"<div class='sum'>Поки нікого</div>"}</div>`;
   $("#u_q").oninput=e=>{ const q=e.target.value.toLowerCase(); document.querySelectorAll("#u_list .bed").forEach(x=>x.hidden=!x.dataset.s.includes(q)); };
-  $("#u_list").onclick=async e=>{ const g=e.target.closest("[data-g]"); if(g){ openGive(g.dataset.g,g.dataset.gn,+g.dataset.gp); return; } const b=e.target.closest("[data-b]"); if(!b) return; b.disabled=true; const r=await post("admin/ban",{id:b.dataset.b,on:b.dataset.on==="1"}); if(r.ok) openUsers(); else{ b.disabled=false; if(tg&&tg.showAlert) tg.showAlert(r.error||"Помилка"); } };
+  $("#u_list").onclick=async e=>{ const g=e.target.closest("[data-g]"); if(g){ openGive(g.dataset.g,g.dataset.gn,+g.dataset.gp,JSON.parse(g.dataset.gb||"null")); return; } const b=e.target.closest("[data-b]"); if(!b) return; b.disabled=true; const r=await post("admin/ban",{id:b.dataset.b,on:b.dataset.on==="1"}); if(r.ok) openUsers(); else{ b.disabled=false; if(tg&&tg.showAlert) tg.showAlert(r.error||"Помилка"); } };
 }
 function openTabs(){
   const row=(id,t,hid)=>`<div class="bed"><b>${esc(t)}</b><div class="bt"><button data-hide="${id}">${hid?"Показати":"Сховати"}</button></div></div>`;

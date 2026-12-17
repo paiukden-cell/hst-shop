@@ -100,6 +100,8 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
            "НЕ пиши, що наказ виконано, — результат додасть система після твоєї відповіді; просто став мітку й коротко скажи «Виконую». "
            "ПОВНИЙ СПИСОК ТВОЇХ ВМІНЬ (виконуєш усе це тільки для власника): [[ТОВАР_ДОДАТИ: назва | ціна | опис]] (без фото), [[ЦІНА: id=число]], [[НАЗВА: id=текст]], [[ОПИС: id=текст]], [[НАЯВНІСТЬ: id=є/нема]], [[ПРИХОВАТИ: id]], [[ПОКАЗАТИ: id]], [[ВИДАЛИТИ: id]], [[РЕКЛАМА_ДОДАТИ: назва | https://посилання | опис]], [[РЕКЛАМА_ВИДАЛИТИ: назва]], [[ВІДЕО_ДОДАТИ: посилання YouTube]], [[ВІДЕО_ВИДАЛИТИ: посилання]], [[ПІДПИСНИКИ: yt=число tt=число]], [[ТЕКСТ: ключ=текст]], [[КОЛІР: a=#hex b=#hex затемнення=0-90]], [[ТЕМА_СКИНУТИ]], [[ВКЛАДКА: назва | текст]], [[ВКЛАДКА_ВИДАЛИТИ: назва]], [[ТЕХРОБОТИ: увімк/вимк]], [[АКЦІЯ: табличок=число]], [[АНІМАЦІЯ: ...]], [[БАН/РОЗБАН]], [[БАЛИ]], [[ПРИЗ]], [[КОЛЕСО]], [[ФУНКЦІЯ]], [[ЗАХИСТ]], [[ЗАПАМ'ЯТАЙ: правило]], [[ЗАБУТИ]]. Чого ти НЕ можеш (немає доступу до фото з телефону): завантажити фото товару, реклами чи фону, — скажи власнику зробити це вручну в Developer. Не вигадуй інших можливостей і не кажи, що виконав, якщо не поставив мітку. "
+           "Бета-тестери (бачать і міняють магазин, але зміни видно тільки їм; бачать ранні функції): [[БЕТА: @нік]] — зробити тестером, [[БЕТА: @нік | вимк]] — прибрати. "
+           "Оплата зірками Telegram: курс — [[ЗІРКИ: курс=0.6]] (скільки грн коштує 1 зірка); вмикається/вимикається функцією «зірки». "
            "Префікс гравцю (будь-який напис перед ніком, будь-кому і собі): [[ПРЕФІКС: @нік або я | текст | #колір]]; зняти — [[ПРЕФІКС: @нік | ]]. "
            "Оформлення профілю в грі (фони, рамки, ефекти, панелі, ролі): [[ОФОРМЛЕННЯ_ДОДАТИ: тип(фон/рамка/ефект/панель/роль) | назва | ціна в балах | колір1 #hex | колір2 #hex]] — додати новий предмет у магазин оформлення; [[ОФОРМЛЕННЯ_ВИДАЛИТИ: назва]] — прибрати предмет. "
            "Колесо фортуни (гравці крутять за бали, раз на день безкоштовно): [[ПРИЗ: назва | вага шансу | кількість (-1 = без обмежень) | бали (0 для реального призу) | емодзі]] — додати приз; [[ПРИЗ_ВИДАЛИТИ: назва]]; [[КОЛЕСО: ціна=100]]. Поточні призи колеса: " + ", ".join(p["t"] for p in WHEEL["prizes"]) + ". "
@@ -212,8 +214,8 @@ def gitem_del(q):
                 GCUST["hide"].append(i[0])
                 return f"✅ Прибрано «{i[1]}»"
     return "❌ Не знайшов такий предмет"
-FEAT = {"ai": True, "orders": True, "gift": True, "anim": True, "swear": True, "swear_all": False}
-FEAT_NAMES = [("maint", "Магазин відкритий"), ("catalog", "Каталог"), ("ads", "Реклама"), ("channels", "Канали"), ("game", "Статуси / тапалка"),
+FEAT = {"stars": True, "ai": True, "orders": True, "gift": True, "anim": True, "swear": True, "swear_all": False}
+FEAT_NAMES = [("stars", "Оплата зірками Telegram"), ("maint", "Магазин відкритий"), ("catalog", "Каталог"), ("ads", "Реклама"), ("channels", "Канали"), ("game", "Статуси / тапалка"),
               ("ai", "ШІ-помічник"), ("orders", "Замовлення"), ("gift", "Подарунок першим відвідувачам"), ("anim", "Анімації"), ("swear", "Мат ШІ — тільки зі мною"), ("swear_all", "Мат ШІ — для всіх клієнтів"), ("shield", "Антивірус-захист")]
 WHEEL = {"cost": 100, "prizes": [
     {"id": "p1", "t": "+50 балів", "e": "🪙", "w": 30, "stock": -1, "pts": 50},
@@ -222,8 +224,75 @@ WHEEL = {"cost": 100, "prizes": [
     {"id": "p4", "t": "Пусто", "e": "💨", "w": 25, "stock": -1, "pts": 0},
     {"id": "p5", "t": "+1000 балів", "e": "💎", "w": 3, "stock": -1, "pts": 1000},
     {"id": "p6", "t": "+100 балів", "e": "⭐", "w": 20, "stock": -1, "pts": 100}]}
+STARS = {"rate": 0.6}   # UAH per 1 Telegram Star
+PAY = {}                # payload -> pending Stars order
 GAMEON = {"on": False}   # game tab visible to everyone (owner always sees it)
 _AVC = {}               # user id -> (ts, jpeg bytes)
+
+
+BETA = {}      # uid -> {"dev":1,"early":1,"n":name,"sb":{private copy of shop content}}
+_SB = {"on": False}
+BETA_PATHS = ("/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide")
+
+
+def _sb_objs():
+    return {"c": CUSTOM, "o": OV, "a": ADS, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE}
+
+
+def _sb_snap():
+    return {k: json.loads(json.dumps(o)) for k, o in _sb_objs().items()}
+
+
+def _sb_load(src):
+    for k, o in _sb_objs().items():
+        v = json.loads(json.dumps(src.get(k, [] if isinstance(o, list) else {})))
+        if isinstance(o, list):
+            o[:] = v
+        else:
+            o.clear()
+            o.update(v)
+
+
+def sb_run(uid, fn):
+    """Run fn() with the shop content swapped for this tester's private copy. Nothing is saved to the real shop."""
+    with LOCK:
+        b = BETA[str(uid)]
+        real = _sb_snap()
+        _sb_load(b["sb"] if b.get("sb") is not None else real)
+        _SB["on"] = True
+        try:
+            return fn()
+        finally:
+            b["sb"] = _sb_snap()
+            _SB["on"] = False
+            _sb_load(real)
+
+
+def beta_has(uid, perm):
+    b = BETA.get(str(uid))
+    return bool(b and b.get(perm))
+
+
+def beta_set(q, dev=None, early=None):
+    q = (q or "").strip()
+    uid = find_user(q)
+    if uid is None:
+        return "❌ Не знайшов користувача «" + q[:30] + "» (він має хоч раз відкрити магазин або написати боту)"
+    if str(uid) == str(ADMIN_ID):
+        return "❌ Ти і так власник"
+    k = str(uid)
+    b = BETA.get(k) or {"dev": 0, "early": 0, "n": uname_of(uid), "sb": None}
+    if dev is not None:
+        b["dev"] = 1 if dev else 0
+    if early is not None:
+        b["early"] = 1 if early else 0
+    if not b["dev"] and not b["early"]:
+        BETA.pop(k, None)
+        return f"✅ {uname_of(uid)} більше не бета-тестер"
+    if k not in BETA and len(BETA) >= 15:
+        return "❌ Забагато бета-тестерів (максимум 15)"
+    BETA[k] = b
+    return f"✅ Бета-тестер {uname_of(uid)}: редагування {'так' if b['dev'] else 'ні'}, ранні функції {'так' if b['early'] else 'ні'}"
 
 
 def game_user(u):
@@ -335,7 +404,7 @@ def avatar_bytes(uid):
 
 def feat_flags():
     return {"maint": not MST["on"], "catalog": "catalog" not in HIDE, "ads": "ads" not in HIDE, "channels": "channels" not in HIDE,
-            "game": GAMEON["on"], "ai": FEAT["ai"], "orders": FEAT["orders"], "gift": FEAT["gift"], "anim": FEAT["anim"], "swear": FEAT["swear"], "swear_all": FEAT["swear_all"], "shield": SHIELD["on"]}
+            "game": GAMEON["on"], "ai": FEAT["ai"], "orders": FEAT["orders"], "stars": FEAT["stars"], "gift": FEAT["gift"], "anim": FEAT["anim"], "swear": FEAT["swear"], "swear_all": FEAT["swear_all"], "shield": SHIELD["on"]}
 
 
 def feat_set(key, on):
@@ -361,7 +430,7 @@ def feat_set(key, on):
 def feat_find(name):
     n = name.strip().lower()
     al = {"maint": ("магазин", "maint", "обслуговування", "сайт"), "catalog": ("каталог", "товари"), "ads": ("реклама", "реклам"), "channels": ("канали", "канал"),
-          "game": ("гра", "ігра", "статуси", "тапалка", "game"), "ai": ("ші", "ai", "помічник", "чат"), "orders": ("замовлення", "замовл", "orders"),
+          "game": ("гра", "ігра", "статуси", "тапалка", "game"), "ai": ("ші", "ai", "помічник", "чат"), "orders": ("замовлення", "замовл", "orders"), "stars": ("зірки", "зірка", "зірками", "stars", "оплата зірками"),
           "gift": ("подарунок", "акція", "подарунки", "gift"), "anim": ("анімації", "анімація", "anim"), "shield": ("захист", "антивірус", "shield"), "swear": ("мат", "матюки", "матюкатись", "swear"), "swear_all": ("мат_всім", "мат всім", "swear_all")}
     for k, v in al.items():
         if n == k or n in v:
@@ -703,6 +772,18 @@ def ai_actions(text, owner):
                         done.append(f"✅ Подарунок отримають перші {GIFT_TOTAL} відвідувачів")
                     except (ValueError, IndexError):
                         done.append("❌ Формат: [[АКЦІЯ: табличок=5]]")
+                elif m.upper().startswith("БЕТА"):
+                    pr = [x_.strip() for x_ in m.split(":", 1)[1].split("|")] + ["", ""] if ":" in m else ["", ""]
+                    off = pr[1].lower() in ("вимк", "off", "ні", "прибрати")
+                    done.append(beta_set(pr[0], False, False) if off else beta_set(pr[0], True, True))
+                    store_save()
+                elif m.upper().startswith("ЗІРКИ"):
+                    try:
+                        STARS["rate"] = max(0.05, min(100.0, float(m.split("=", 1)[1].strip().replace(",", "."))))
+                        store_save()
+                        done.append(f"✅ Курс: 1 ⭐ = {STARS['rate']} грн")
+                    except (ValueError, IndexError):
+                        done.append("❌ Формат: [[ЗІРКИ: курс=0.6]]")
                 elif m.upper().startswith("ПРЕФІКС"):
                     pr = [x_.strip() for x_ in m.split(":", 1)[1].split("|")] + ["", "", ""] if ":" in m else ["", "", ""]
                     done.append(set_prefix(pr[0], pr[1], pr[2]))
@@ -963,7 +1044,7 @@ CUSTOM = []      # products the admin added
 ADS = []         # partner shops / ads the admin added to the "Реклама" tab
 OV = {}          # overrides for built-in products: {id: {"out":1,"hide":1,"price":350}}
 _st = {"mid": None, "last": ""}
-LOCK = threading.Lock()
+LOCK = threading.RLock()
 PHOTO_CACHE = {}
 DATA_HEAD = "📦 VST каталог — не видаляй і не відкріплюй це повідомлення"
 
@@ -980,7 +1061,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT, "wh": WHEEL, "gc": GCUST}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT, "wh": WHEEL, "gc": GCUST, "sr": STARS["rate"], "bt": BETA}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -1019,6 +1100,13 @@ def store_load():
             GAMEON["on"] = bool(d.get("gm", 0))
             if d.get("wh") and d["wh"].get("prizes"):
                 WHEEL["cost"], WHEEL["prizes"] = int(d["wh"].get("cost", 100)), d["wh"]["prizes"]
+            try:
+                STARS["rate"] = max(0.05, min(100.0, float(d.get("sr", STARS["rate"]))))
+            except (TypeError, ValueError):
+                pass
+            BETA.clear()
+            if isinstance(d.get("bt"), dict):
+                BETA.update(d["bt"])
             if isinstance(d.get("gc"), dict):
                 GCUST["items"], GCUST["hide"] = d["gc"].get("items", {}), d["gc"].get("hide", [])
             FEAT.update({k_: bool(v_) for k_, v_ in (d.get("ft") or {}).items() if k_ in FEAT})
@@ -1074,6 +1162,8 @@ def edit_doc(mid, text):
 
 
 def store_save():
+    if _SB["on"]:
+        return True
     text = _dump()
     if text == _st["last"]:
         return True
@@ -1142,6 +1232,36 @@ def get_photo(fid):
 def stats_now():
     return {"youtube": SOV["y"] if "y" in SOV else youtube_subs(),
             "tiktok": SOV["t"] if "t" in SOV else to_int(TT_FOLLOWERS)}
+
+
+def product_price(pid):
+    """Server-side price + availability. Returns (name, price, ok)."""
+    for b_pid, name, price, _d in BASE_PRODUCTS:
+        if b_pid == pid:
+            o = OV.get(pid, {})
+            if o.get("hide") or o.get("out", pid == "stickers"):
+                return None
+            return o.get("name", name), int(o.get("price", price))
+    for p in CUSTOM:
+        if p["id"] == pid:
+            return None if p.get("out") else (p["name"], int(p["price"]))
+    return None
+
+
+def stars_for(uah):
+    import math
+    return max(1, math.ceil(uah / STARS["rate"]))
+
+
+def order_text(d, user, paid_stars=None):
+    uname = f"@{user['username']}" if user.get("username") else f"id {user.get('id')}"
+    head = "🛒 <b>Нове замовлення</b>" if paid_stars is None else f"⭐ <b>ОПЛАЧЕНО зірками: {paid_stars} ⭐</b>\n🛒 Нове замовлення"
+    return (head + "\n\n"
+            f"Товар: {esc(d.get('product'))}\nКількість: {int(d.get('qty', 1))}\n"
+            f"Сума: <b>{int(d.get('total', 0))} грн</b>\n\n"
+            f"Ім'я: {esc(d.get('name'))}\nТелефон: {esc(d.get('phone'))}\n"
+            f"Оплата: {esc(d.get('payment') or '—')}\nДоставка: {esc(d.get('delivery') or '—')}\nАдреса/відділення: {esc(d.get('np') or '—')}\nКоментар: {esc(d.get('note') or '—')}\n\n"
+            f"Telegram: {esc(uname)}")
 
 
 def catalog_state():
@@ -1307,7 +1427,15 @@ class H(SimpleHTTPRequestHandler):
         if path == "/photo":
             q = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             fid = (q.get("id") or [""])[0]
-            if not any(p.get("photo") == fid for p in CUSTOM + ADS + [{"photo": THEME.get("bg", "-")}] + [b for t in TABS for b in t["blocks"]]):
+            with LOCK:
+                known = any(p.get("photo") == fid for p in CUSTOM + ADS + [{"photo": THEME.get("bg", "-")}] + [b for t in TABS for b in t["blocks"]])
+                if not known:
+                    for bt_ in BETA.values():
+                        sb_ = bt_.get("sb") or {}
+                        if any(p.get("photo") == fid for p in (sb_.get("c") or []) + (sb_.get("a") or []) + [{"photo": (sb_.get("th") or {}).get("bg", "-")}] + [b for t in (sb_.get("tb") or []) for b in t["blocks"]]):
+                            known = True
+                            break
+            if not known:
                 return self._json({"ok": False}, 404)
             data = get_photo(fid)
             if not data:
@@ -1323,7 +1451,7 @@ class H(SimpleHTTPRequestHandler):
         if path == "/stats":
             return self._json(stats_now())
         if path == "/config":
-            return self._json({"manager": MANAGER, "tiktok": TIKTOK, "youtube": YOUTUBE, "jar": JAR, "ai": bool((AI_KEY or GEM_KEY) and FEAT["ai"])})
+            return self._json({"manager": MANAGER, "tiktok": TIKTOK, "youtube": YOUTUBE, "jar": JAR, "stars": {"on": bool(FEAT["stars"] and TOKEN), "rate": STARS["rate"]}, "ai": bool((AI_KEY or GEM_KEY) and FEAT["ai"])})
         if MST["on"] and path in ("/", "/index.html"):
             b = MAINT_HTML.encode()
             self.send_response(200)
@@ -1413,7 +1541,7 @@ class H(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = self.path.split("?")[0]
-        sh = shield_check(self._ip(), "order" if path == "/order" else "post")
+        sh = shield_check(self._ip(), "order" if path in ("/order", "/pay") else "post")
         if sh:
             return self._json({"ok": False, "error": "Забагато запитів. Спробуй трохи пізніше."}, sh[0])
         if path == "/order" and not FEAT["orders"]:
@@ -1423,8 +1551,10 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({"ok": False, "error": "too big"}, 413)
         except ValueError:
             return self._json({"ok": False}, 400)
-        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/admin/feat", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip", "/game/spin", "/admin/wheel", "/admin/gitem", "/admin/prefix"):
+        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/admin/feat", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip", "/game/spin", "/admin/wheel", "/admin/gitem", "/admin/prefix", "/admin/beta", "/state", "/beta/reset"):
             return self._admin(path)
+        if path == "/pay":
+            return self._pay()
         if path != "/order":
             return self._json({"ok": False}, 404)
         if MST["on"]:
@@ -1446,25 +1576,88 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({"ok": False, "error": "Некоректне замовлення"}, 400)
             for k_ in ("product", "name", "phone", "payment", "delivery", "np", "note"):
                 d[k_] = str(d.get(k_) or "")[:300]
-            uname = f"@{user['username']}" if user.get("username") else f"id {user.get('id')}"
-            text = ("🛒 <b>Нове замовлення</b>\n\n"
-                    f"Товар: {esc(d.get('product'))}\nКількість: {int(d.get('qty', 1))}\n"
-                    f"Сума: <b>{int(d.get('total', 0))} грн</b>\n\n"
-                    f"Ім'я: {esc(d.get('name'))}\nТелефон: {esc(d.get('phone'))}\n"
-                    f"Оплата: {esc(d.get('payment') or '—')}\nДоставка: {esc(d.get('delivery') or '—')}\nАдреса/відділення: {esc(d.get('np') or '—')}\nКоментар: {esc(d.get('note') or '—')}\n\n"
-                    f"Telegram: {esc(uname)}")
+            text = order_text(d, user)
             r = tg("sendMessage", chat_id=ADMIN_ID, text=text, parse_mode="HTML")
             return self._json({"ok": r.get("ok", False)}, 200 if r.get("ok") else 502)
         except Exception as e:
             print("order error", e)
             return self._json({"ok": False}, 400)
 
-    def _admin(self, path):
+    def _pay(self):
+        if MST["on"]:
+            return self._json({"ok": False, "error": "maintenance"}, 503)
+        if not FEAT["stars"] or not FEAT["orders"]:
+            return self._json({"ok": False, "error": "Оплата зірками тимчасово вимкнена"})
         try:
-            d = self._body()
-        except Exception:
+            d = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+            user = valid_init_data(d.get("initData", ""))
+            if user is None or not user.get("id"):
+                return self._json({"ok": False, "error": "Відкрий магазин через Telegram"}, 403)
+            if user["id"] in BANNED:
+                return self._json({"ok": False, "error": "Доступ заблоковано"}, 403)
+            try:
+                qty = int(d.get("qty", 1))
+            except (TypeError, ValueError):
+                return self._json({"ok": False, "error": "Некоректне замовлення"}, 400)
+            pr = product_price(str(d.get("pid", "")))
+            if not pr or not (1 <= qty <= 100):
+                return self._json({"ok": False, "error": "Цього товару немає в наявності"})
+            name, price = pr
+            total = price * qty
+            for k_ in ("product", "name", "phone", "payment", "delivery", "np", "note"):
+                d[k_] = str(d.get(k_) or "")[:300]
+            d["total"], d["qty"], d["payment"] = total, qty, "Зірки Telegram ⭐"
+            stars = stars_for(total)
+            key = uuid.uuid4().hex[:16]
+            with LOCK:
+                now = time.time()
+                for k_ in [k_ for k_, v_ in PAY.items() if now - v_["ts"] > 86400]:
+                    PAY.pop(k_, None)
+                if len(PAY) > 500:
+                    return self._json({"ok": False, "error": "Забагато неоплачених замовлень, спробуй пізніше"})
+                PAY[key] = {"d": d, "u": {"id": user["id"], "username": user.get("username", "")}, "stars": stars, "ts": now}
+            r = tg("createInvoiceLink", title=name[:32], description=(f"{name} × {qty}")[:255], payload=key, provider_token="", currency="XTR",
+                   prices=[{"label": f"{name} × {qty}"[:60], "amount": stars}])
+            if not r.get("ok"):
+                return self._json({"ok": False, "error": "Не вдалося створити рахунок. Спробуй пізніше."}, 502)
+            return self._json({"ok": True, "link": r["result"], "stars": stars, "total": total})
+        except Exception as e:
+            print("pay error", e)
             return self._json({"ok": False}, 400)
-        adm = is_admin(d.get("initData", ""))
+
+    def _admin(self, path, d=None, force=False):
+        if d is None:
+            try:
+                d = self._body()
+            except Exception:
+                return self._json({"ok": False}, 400)
+        adm = force or is_admin(d.get("initData", ""))
+        bu = None if adm else valid_init_data(d.get("initData", ""))
+        if bu and bu.get("id") and bu["id"] not in BANNED:
+            if path == "/state":
+                if beta_has(bu["id"], "dev"):
+                    out = []
+                    sb_run(bu["id"], lambda: out.append(json.loads(json.dumps(catalog_state()))))
+                    return self._json(out[0])
+                return self._json(catalog_state())
+            if path == "/beta/reset" and beta_has(bu["id"], "dev"):
+                with LOCK:
+                    BETA[str(bu["id"])]["sb"] = None
+                    store_save()
+                return self._json({"ok": True})
+            if path in BETA_PATHS and beta_has(bu["id"], "dev"):
+                out = []
+                orig = self._json
+                self._json = lambda obj, code=200: out.append((json.loads(json.dumps(obj)), code))
+                try:
+                    sb_run(bu["id"], lambda: self._admin(path, d, True))
+                finally:
+                    self._json = orig
+                with LOCK:
+                    store_save()
+                return self._json(*(out[0] if out else ({"ok": False}, 400)))
+        if path == "/state":
+            return self._json(catalog_state())
         if path == "/me":
             gift = None
             u = valid_init_data(d.get("initData", ""))
@@ -1492,14 +1685,14 @@ class H(SimpleHTTPRequestHandler):
                     who = ("@" + new["username"]) if new["username"] else new["name"] or str(new["id"])
                     tg("sendMessage", chat_id=ADMIN_ID, text=f"🎁 Подарункова табличка №{len(WIN)} з {GIFT_TOTAL}: {who} (id {new['id']}), код {gift_code(new['id'], len(WIN))}")
                     tg("sendMessage", chat_id=new["id"], text=f"🎁 Вітаємо! Ти знайшов табличку №{len(WIN)} з {GIFT_TOTAL} — безкоштовно!\nТвій код: {gift_code(new['id'], len(WIN))}\nНапиши менеджеру: @" + MANAGER)
-            return self._json({"admin": adm, "maint": MST["on"], "gift": gift, "game": bool(adm or GAMEON["on"]), "gameall": GAMEON["on"]})
+            return self._json({"admin": adm, "maint": MST["on"], "gift": gift, "game": bool(adm or GAMEON["on"] or (u and beta_has(u.get("id"), "early"))), "gameall": GAMEON["on"], "beta": ({"dev": bool(beta_has(u["id"], "dev")), "early": bool(beta_has(u["id"], "early"))} if (u and not adm and str(u.get("id")) in BETA) else None)})
         if path.startswith("/game/"):
             u = valid_init_data(d.get("initData", ""))
             if not u or not u.get("id"):
                 return self._json({"ok": False, "error": "Відкрий магазин через Telegram"}, 403)
             if u["id"] in BANNED:
                 return self._json({"ok": False, "error": "Доступ заблоковано"}, 403)
-            if not (adm or GAMEON["on"]):
+            if not (adm or GAMEON["on"] or beta_has(u["id"], "early")):
                 return self._json({"ok": False, "error": "soon", "soon": True})
             if path == "/game/spin":
                 return self._json(wheel_spin(u))
@@ -1544,8 +1737,19 @@ class H(SimpleHTTPRequestHandler):
         if path == "/admin/users":
             with LOCK:
                 lst = sorted(USERS.items(), key=lambda kv: -kv[1].get("l", 0))
-                return self._json({"ok": True, "users": [dict(v, id=int(k), ban=int(k) in BANNED, p=v.get("p", 0)) for k, v in lst[:150]],
+                return self._json({"ok": True, "users": [dict(v, id=int(k), ban=int(k) in BANNED, p=v.get("p", 0), bt=({"dev": BETA[k].get("dev", 0), "early": BETA[k].get("early", 0)} if k in BETA else None)) for k, v in lst[:150]],
                                    "total": len(USERS), "banned": len(BANNED)})
+        if path == "/admin/beta":
+            with LOCK:
+                a = d.get("act")
+                if a == "off":
+                    msg = beta_set(str(d.get("who", "")), False, False)
+                else:
+                    msg = beta_set(str(d.get("who", "")), None if d.get("dev") is None else bool(d.get("dev")), None if d.get("early") is None else bool(d.get("early")))
+                if msg.startswith("❌"):
+                    return self._json({"ok": False, "error": msg})
+                store_save()
+                return self._json({"ok": True, "msg": msg})
         if path == "/admin/prefix":
             with LOCK:
                 msg = set_prefix(str(d.get("who", "me")), d.get("t", ""), d.get("c", ""))
@@ -1896,7 +2100,29 @@ def poll():
             continue
         for u in r["result"]:
             offset = u["update_id"] + 1
+            pq = u.get("pre_checkout_query")
+            if pq:
+                ok = pq.get("invoice_payload") in PAY and pq.get("currency") == "XTR"
+                if ok:
+                    tg("answerPreCheckoutQuery", pre_checkout_query_id=pq["id"], ok=True)
+                else:
+                    tg("answerPreCheckoutQuery", pre_checkout_query_id=pq["id"], ok=False, error_message="Замовлення застаріло. Оформи його ще раз у магазині.")
+                continue
             m = u.get("message") or {}
+            sp = m.get("successful_payment")
+            if sp:
+                fr_ = m.get("from") or {}
+                with LOCK:
+                    po = PAY.pop(sp.get("invoice_payload", ""), None)
+                cid = sp.get("telegram_payment_charge_id", "")
+                if po:
+                    tg("sendMessage", chat_id=ADMIN_ID, parse_mode="HTML", text=order_text(po["d"], po["u"], sp.get("total_amount", po["stars"])) + f"\n\nПлатіж: <code>{esc(cid)}</code>\nПовернути: /refund {po['u']['id']} {esc(cid)}")
+                    tg("sendMessage", chat_id=po["u"]["id"], text=f"✅ Оплату {sp.get('total_amount')} ⭐ отримано! Замовлення прийнято, менеджер скоро зв'яжеться з тобою.")
+                else:
+                    who = ("@" + fr_["username"]) if fr_.get("username") else f"id {fr_.get('id')}"
+                    tg("sendMessage", chat_id=ADMIN_ID, text=f"⭐ ОПЛАЧЕНО {sp.get('total_amount')} ⭐ від {who} (id {fr_.get('id')}), але дані замовлення втрачено (сервер перезапускався). Напиши клієнту.\nПлатіж: {cid}\nПовернути: /refund {fr_.get('id')} {cid}")
+                    tg("sendMessage", chat_id=fr_.get("id"), text="✅ Оплату отримано! Менеджер зв'яжеться з тобою для уточнення деталей замовлення.")
+                continue
             txt = (m.get("text") or "").strip()
             chat = m.get("chat", {}).get("id")
             fr = m.get("from") or {}
@@ -1909,6 +2135,35 @@ def poll():
                     MST["on"] = not MST["on"]
                     store_save()
                 tg("sendMessage", chat_id=chat, text="🛠 Технічні роботи: " + ("УВІМКНЕНО (магазин закритий)" if MST["on"] else "вимкнено (магазин відкритий)"))
+            elif txt.startswith("/beta") and str(chat) == str(ADMIN_ID):
+                parts = txt.split()
+                if len(parts) >= 2:
+                    off = len(parts) > 2 and parts[1].lower() in ("off", "вимк")
+                    who = parts[2] if off else parts[1]
+                    with LOCK:
+                        msg = beta_set(who, False, False) if off else beta_set(who, True, True)
+                        store_save()
+                else:
+                    msg = "🧪 Бета-тестери:\n" + ("\n".join(f"{v.get('n') or k} (id {k}): редагування {'так' if v.get('dev') else 'ні'}, ранні функції {'так' if v.get('early') else 'ні'}" for k, v in BETA.items()) or "поки нікого") + "\n\n/beta @нік — додати\n/beta off @нік — прибрати"
+                tg("sendMessage", chat_id=chat, text=msg)
+            elif txt.startswith("/stars") and str(chat) == str(ADMIN_ID):
+                parts = txt.split()
+                msg = ""
+                if len(parts) > 1:
+                    try:
+                        with LOCK:
+                            STARS["rate"] = max(0.05, min(100.0, float(parts[1].replace(",", "."))))
+                            store_save()
+                    except ValueError:
+                        msg = "❌ Напиши число, наприклад /stars 0.6\n\n"
+                tg("sendMessage", chat_id=chat, text=msg + f"⭐ Оплата зірками: {'увімкнена' if FEAT['stars'] else 'вимкнена'}\nКурс: 1 ⭐ = {STARS['rate']} грн (товар за 300 грн = {stars_for(300)} ⭐)\n\n/stars 0.7 — змінити курс")
+            elif txt.startswith("/refund") and str(chat) == str(ADMIN_ID):
+                parts = txt.split()
+                if len(parts) == 3 and parts[1].isdigit():
+                    rr = tg("refundStarPayment", user_id=int(parts[1]), telegram_payment_charge_id=parts[2])
+                    tg("sendMessage", chat_id=chat, text="✅ Зірки повернуто клієнту" if rr.get("ok") else "❌ Не вдалося повернути (можливо, вже повернуто)")
+                else:
+                    tg("sendMessage", chat_id=chat, text="Напиши: /refund id_клієнта id_платежу")
             elif txt.startswith("/features") and str(chat) == str(ADMIN_ID):
                 fl = feat_flags()
                 tg("sendMessage", chat_id=chat, text="⚙ Функції:\n" + "\n".join(("✅ " if fl[k] else "⛔ ") + t for k, t in FEAT_NAMES) + "\n\nКерування: у магазині ⚙ → Функції, або напиши ШІ: «вимкни замовлення»")
@@ -1956,6 +2211,20 @@ def poll():
             elif txt.startswith("/admin"):
                 tg("sendMessage", chat_id=chat,
                    text=f"Твій chat id: {chat}\nВстав його в налаштування ADMIN_ID, і заявки приходитимуть сюди.")
+
+
+def _locked(f):
+    def w(*a, **k):
+        with LOCK:
+            return f(*a, **k)
+    w.__name__ = f.__name__
+    return w
+
+
+catalog_state = _locked(catalog_state)
+ai_system = _locked(ai_system)
+product_price = _locked(product_price)
+_dump = _locked(_dump)
 
 
 if __name__ == "__main__":
