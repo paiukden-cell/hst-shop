@@ -100,6 +100,7 @@ def ai_system(owner=False, uname="", mode="auto"):
            "[[ВІДЕО_ДОДАТИ: посилання YouTube]] / [[ВІДЕО_ВИДАЛИТИ: id відео]]; [[ПІДПИСНИКИ: yt=число, tt=число]]; [[ТЕХРОБОТИ: увімк]] / [[ТЕХРОБОТИ: вимк]] — закрити чи відкрити магазин для клієнтів; "
            "НЕ пиши, що наказ виконано, — результат додасть система після твоєї відповіді; просто став мітку й коротко скажи «Виконую». "
            "ПОВНИЙ СПИСОК ТВОЇХ ВМІНЬ (виконуєш усе це тільки для власника): [[ТОВАР_ДОДАТИ: назва | ціна | опис]] (без фото), [[ЦІНА: id=число]], [[НАЗВА: id=текст]], [[ОПИС: id=текст]], [[НАЯВНІСТЬ: id=є/нема]], [[ПРИХОВАТИ: id]], [[ПОКАЗАТИ: id]], [[ВИДАЛИТИ: id]], [[РЕКЛАМА_ДОДАТИ: назва | https://посилання | опис]], [[РЕКЛАМА_ВИДАЛИТИ: назва]], [[ВІДЕО_ДОДАТИ: посилання YouTube]], [[ВІДЕО_ВИДАЛИТИ: посилання]], [[ПІДПИСНИКИ: yt=число tt=число]], [[ТЕКСТ: ключ=текст]], [[КОЛІР: a=#hex b=#hex затемнення=0-90]], [[ТЕМА_СКИНУТИ]], [[ВКЛАДКА: назва | текст]], [[ВКЛАДКА_ВИДАЛИТИ: назва]], [[ТЕХРОБОТИ: увімк/вимк]], [[АКЦІЯ: табличок=число]], [[АНІМАЦІЯ: ...]], [[БАН/РОЗБАН]], [[БАЛИ]], [[ПРИЗ]], [[КОЛЕСО]], [[ФУНКЦІЯ]], [[ЗАХИСТ]], [[ЗАПАМ'ЯТАЙ: правило]], [[ЗАБУТИ]]. Чого ти НЕ можеш (немає доступу до фото з телефону): завантажити фото товару, реклами чи фону, — скажи власнику зробити це вручну в Developer. Не вигадуй інших можливостей і не кажи, що виконав, якщо не поставив мітку. "
+           "Версії магазину (тестер може перемкнути себе на збережену версію): [[ВЕРСІЯ_ЗБЕРЕГТИ: назва]] — зберегти поточний вигляд магазину. Зараз версії: " + ", ".join(VERSIONS) + ". "
            "Бета-тестери (бачать і міняють магазин, але зміни видно тільки їм; бачать ранні функції): [[БЕТА: @нік]] — зробити тестером, [[БЕТА: @нік | вимк]] — прибрати. "
            "Оплата зірками Telegram: курс — [[ЗІРКИ: курс=0.6]] (скільки грн коштує 1 зірка); вмикається/вимикається функцією «зірки». "
            "Префікс гравцю (будь-який напис перед ніком, будь-кому і собі): [[ПРЕФІКС: @нік або я | текст | #колір]]; зняти — [[ПРЕФІКС: @нік | ]]. "
@@ -230,13 +231,15 @@ GAMEON = {"on": False}   # game tab visible to everyone (owner always sees it)
 _AVC = {}               # user id -> (ts, jpeg bytes)
 
 
+SBF = {}       # tester-private switches (ai / anim); always {} in the real shop
+VERSIONS = {"Перша версія (фіолетова)": {"th": {"a": "#8b5cf6", "b": "#e879f9"}}}   # saved shop looks testers can switch to
 BETA = {}      # uid -> {"dev":1,"early":1,"n":name,"sb":{private copy of shop content}}
 _SB = {"on": False}
 BETA_PATHS = ("/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide")
 
 
 def _sb_objs():
-    return {"c": CUSTOM, "o": OV, "a": ADS, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE}
+    return {"c": CUSTOM, "o": OV, "a": ADS, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "f": SBF}
 
 
 def _sb_snap():
@@ -266,6 +269,38 @@ def sb_run(uid, fn):
             b["sb"] = _sb_snap()
             _SB["on"] = False
             _sb_load(real)
+
+
+BETA_FEATS = [("catalog", "Каталог"), ("ads", "Реклама"), ("channels", "Канали"), ("game", "Статуси / тапалка"), ("ai", "ШІ-помічник"), ("anim", "Анімації")]
+
+
+def beta_feat(d):
+    """Tester's personal switches (called inside sb_run)."""
+    k = str(d.get("key") or "")
+    if k:
+        if k not in [n for n, _ in BETA_FEATS]:
+            return {"ok": False, "error": "Цей перемикач тільки для власника"}
+        on = bool(d.get("on"))
+        if k in ("catalog", "ads", "channels", "game"):
+            if on and k in HIDE:
+                HIDE.remove(k)
+            if not on and k not in HIDE:
+                HIDE.append(k)
+        else:
+            SBF[k] = on
+    return {"ok": True, "names": BETA_FEATS, "flags": {n: (n not in HIDE if n in ("catalog", "ads", "channels", "game") else SBF.get(n, True)) for n, _ in BETA_FEATS}}
+
+
+def beta_version(uid, name):
+    v = VERSIONS.get(name)
+    if v is None:
+        return False
+    with LOCK:
+        real = _sb_snap()
+        new = {k: (v[k] if k in v else real[k]) for k in real}
+        new["f"] = {}
+        BETA[str(uid)]["sb"] = json.loads(json.dumps(new))
+    return True
 
 
 def beta_has(uid, perm):
@@ -772,6 +807,16 @@ def ai_actions(text, owner):
                         done.append(f"✅ Подарунок отримають перші {GIFT_TOTAL} відвідувачів")
                     except (ValueError, IndexError):
                         done.append("❌ Формат: [[АКЦІЯ: табличок=5]]")
+                elif m.upper().startswith("ВЕРСІЯ_ЗБЕРЕГТИ"):
+                    nm_ = m.split(":", 1)[1].strip()[:30] if ":" in m else ""
+                    if nm_ and (nm_ in VERSIONS or len(VERSIONS) < 10):
+                        sn_ = _sb_snap()
+                        sn_.pop("f", None)
+                        VERSIONS[nm_] = sn_
+                        store_save()
+                        done.append(f"✅ Збережено версію «{nm_}»")
+                    else:
+                        done.append("❌ Вкажи назву (максимум 10 версій)")
                 elif m.upper().startswith("БЕТА"):
                     pr = [x_.strip() for x_ in m.split(":", 1)[1].split("|")] + ["", ""] if ":" in m else ["", ""]
                     off = pr[1].lower() in ("вимк", "off", "ні", "прибрати")
@@ -1061,7 +1106,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT, "wh": WHEEL, "gc": GCUST, "sr": STARS["rate"], "bt": BETA}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT, "wh": WHEEL, "gc": GCUST, "sr": STARS["rate"], "bt": BETA, "vr": VERSIONS}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -1104,6 +1149,9 @@ def store_load():
                 STARS["rate"] = max(0.05, min(100.0, float(d.get("sr", STARS["rate"]))))
             except (TypeError, ValueError):
                 pass
+            if isinstance(d.get("vr"), dict):
+                VERSIONS.clear()
+                VERSIONS.update(d["vr"])
             BETA.clear()
             if isinstance(d.get("bt"), dict):
                 BETA.update(d["bt"])
@@ -1551,7 +1599,7 @@ class H(SimpleHTTPRequestHandler):
                 return self._json({"ok": False, "error": "too big"}, 413)
         except ValueError:
             return self._json({"ok": False}, 400)
-        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/admin/feat", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip", "/game/spin", "/admin/wheel", "/admin/gitem", "/admin/prefix", "/admin/beta", "/state", "/beta/reset"):
+        if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/admin/feat", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip", "/game/spin", "/admin/wheel", "/admin/gitem", "/admin/prefix", "/admin/beta", "/admin/version", "/beta/version", "/state", "/beta/reset"):
             return self._admin(path)
         if path == "/pay":
             return self._pay()
@@ -1637,9 +1685,23 @@ class H(SimpleHTTPRequestHandler):
             if path == "/state":
                 if beta_has(bu["id"], "dev"):
                     out = []
-                    sb_run(bu["id"], lambda: out.append(json.loads(json.dumps(catalog_state()))))
+                    sb_run(bu["id"], lambda: out.append(json.loads(json.dumps(dict(catalog_state(), f=dict(SBF))))))
                     return self._json(out[0])
                 return self._json(catalog_state())
+            if path == "/beta/version" and beta_has(bu["id"], "dev"):
+                nm = str(d.get("name") or "")
+                if d.get("act") == "apply":
+                    if not beta_version(bu["id"], nm):
+                        return self._json({"ok": False, "error": "Такої версії немає"})
+                    with LOCK:
+                        store_save()
+                return self._json({"ok": True, "versions": list(VERSIONS)})
+            if path == "/admin/feat" and beta_has(bu["id"], "dev"):
+                out = []
+                sb_run(bu["id"], lambda: out.append(beta_feat(d)))
+                with LOCK:
+                    store_save()
+                return self._json(out[0])
             if path == "/beta/reset" and beta_has(bu["id"], "dev"):
                 with LOCK:
                     BETA[str(bu["id"])]["sb"] = None
@@ -1648,7 +1710,7 @@ class H(SimpleHTTPRequestHandler):
             if path in BETA_PATHS and beta_has(bu["id"], "dev"):
                 out = []
                 orig = self._json
-                self._json = lambda obj, code=200: out.append((json.loads(json.dumps(obj)), code))
+                self._json = lambda obj, code=200: out.append((json.loads(json.dumps(dict(obj, f=dict(SBF)) if isinstance(obj, dict) and "items" in obj else obj)), code))
                 try:
                     sb_run(bu["id"], lambda: self._admin(path, d, True))
                 finally:
@@ -1739,6 +1801,23 @@ class H(SimpleHTTPRequestHandler):
                 lst = sorted(USERS.items(), key=lambda kv: -kv[1].get("l", 0))
                 return self._json({"ok": True, "users": [dict(v, id=int(k), ban=int(k) in BANNED, p=v.get("p", 0), bt=({"dev": BETA[k].get("dev", 0), "early": BETA[k].get("early", 0)} if k in BETA else None)) for k, v in lst[:150]],
                                    "total": len(USERS), "banned": len(BANNED)})
+        if path == "/admin/version":
+            with LOCK:
+                a = d.get("act")
+                nm = str(d.get("name") or "").strip()[:30]
+                if a == "save":
+                    if not nm:
+                        return self._json({"ok": False, "error": "Вкажи назву версії"})
+                    if nm not in VERSIONS and len(VERSIONS) >= 10:
+                        return self._json({"ok": False, "error": "Максимум 10 версій. Видали зайву."})
+                    snap = _sb_snap()
+                    snap.pop("f", None)
+                    VERSIONS[nm] = snap
+                    store_save()
+                elif a == "del":
+                    VERSIONS.pop(nm, None)
+                    store_save()
+                return self._json({"ok": True, "versions": list(VERSIONS)})
         if path == "/admin/beta":
             with LOCK:
                 a = d.get("act")
