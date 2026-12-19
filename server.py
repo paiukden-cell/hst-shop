@@ -1383,17 +1383,32 @@ def shield_check(ip, kind, path=""):
 
 
 _PIDX = {"m": None, "b": None}
+_PVER = {}
+VER_LABELS = {"ver_20261219_glass_v2.html": "19.12 · Liquid Glass v2 (CSS)", "ver_20261217_pre_glass.html": "17.12 · до Liquid Glass (зірки, бета, версії)", "ver_20261029_2341_c3c4c1f.html": "29.10 23:41 · перша збірка: каталог, реклама", "ver_20261030_2026_cb97a9a.html": "30.10 20:26 · додано: канали", "ver_20261030_2119_363f68f.html": "30.10 21:19 · оновлення і виправлення", "ver_20261031_1144_3891925.html": "31.10 11:44 · оновлення і виправлення", "ver_20261112_2317_1274236.html": "12.11 23:17 · оновлення і виправлення", "ver_20261121_1827_6b40185.html": "21.11 18:27 · оновлення і виправлення", "ver_20261121_1835_8025483.html": "21.11 18:35 · додано: Developer-режим", "ver_20261121_2325_6d6e4db.html": "21.11 23:25 · додано: оформлення/теми", "ver_20261128_2053_6616f1f.html": "28.11 20:53 · додано: ШІ-помічник, подарунок першим", "ver_20261129_1127_8eb940e.html": "29.11 11:27 · оновлення і виправлення", "ver_20261129_2112_c1be0da.html": "29.11 21:12 · додано: анімації", "ver_20261209_1531_6fe3a35.html": "09.12 15:31 · додано: статуси/тапалка", "ver_20261210_0810_dea1822.html": "10.12 08:10 · оновлення і виправлення", "ver_20261210_1400_b197e28.html": "10.12 14:00 · додано: колесо фортуни", "ver_20261211_0917_ae4e1fe.html": "11.12 09:17 · додано: VST-режим", "ver_20261214_1102_41c4aa9.html": "14.12 11:02 · оновлення і виправлення"}
 
 
-def protected_index():
+def old_sites():
+    out = []
+    try:
+        for p in sorted(ROOT.glob("ver_*.html")):
+            if re.fullmatch(r"ver_[a-z0-9_]{1,30}\.html", p.name):
+                out.append({"f": p.name, "t": VER_LABELS.get(p.name, p.name)})
+    except Exception:
+        pass
+    return out
+
+
+def protected_index(name="index.html"):
     """index.html with scripts scrambled (base64 + runtime eval) and view-source/devtools shortcuts blocked.
     Not real security (browsers must run the code) but hides it from casual viewing."""
     import re, base64
     try:
-        f = ROOT / "index.html"
+        f = ROOT / name
         mt = f.stat().st_mtime
-        if _PIDX["m"] == mt:
+        if name == "index.html" and _PIDX["m"] == mt:
             return _PIDX["b"]
+        if name != "index.html" and _PVER.get(name, (0,))[0] == mt:
+            return _PVER[name][1]
         h = f.read_text("utf-8")
         h = re.sub(r"<!--(?!\[if).*?-->", "", h, flags=re.S)
 
@@ -1412,7 +1427,11 @@ def protected_index():
                  'document.addEventListener("dragstart",b)})()</script>')
         h = h.replace("<head>", "<head>" + guard, 1)
         out = h.encode("utf-8")
-        _PIDX["m"], _PIDX["b"] = mt, out
+        if name == "index.html":
+            _PIDX["m"], _PIDX["b"] = mt, out
+        else:
+            out = out.replace(b"</body>", '<a href="/" style="position:fixed;left:10px;bottom:10px;z-index:99999;background:#111c;color:#fff;border:1px solid #fff4;border-radius:999px;padding:9px 14px;font:700 12px system-ui;text-decoration:none;backdrop-filter:blur(8px)">← Нова версія</a></body>'.encode("utf-8"), 1)
+            _PVER[name] = (mt, out)
         return out
     except Exception:
         return None
@@ -1508,6 +1527,16 @@ class H(SimpleHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(b)
             return
+        if re.fullmatch(r"/ver_[a-z0-9_]{1,30}\.html", path) and (ROOT / path[1:]).is_file():
+            b = protected_index(path[1:])
+            if b:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(b)))
+                self.send_header("Cache-Control", "no-cache, must-revalidate")
+                self.end_headers()
+                self.wfile.write(b)
+                return
         if path in ("/", "/index.html"):
             b = protected_index()
             if b:
@@ -1695,7 +1724,7 @@ class H(SimpleHTTPRequestHandler):
                         return self._json({"ok": False, "error": "Такої версії немає"})
                     with LOCK:
                         store_save()
-                return self._json({"ok": True, "versions": list(VERSIONS)})
+                return self._json({"ok": True, "versions": list(VERSIONS), "sites": old_sites()})
             if path == "/admin/feat" and beta_has(bu["id"], "dev"):
                 out = []
                 sb_run(bu["id"], lambda: out.append(beta_feat(d)))
@@ -1817,7 +1846,7 @@ class H(SimpleHTTPRequestHandler):
                 elif a == "del":
                     VERSIONS.pop(nm, None)
                     store_save()
-                return self._json({"ok": True, "versions": list(VERSIONS)})
+                return self._json({"ok": True, "versions": list(VERSIONS), "sites": old_sites()})
         if path == "/admin/beta":
             with LOCK:
                 a = d.get("act")

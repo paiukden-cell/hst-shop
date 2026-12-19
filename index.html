@@ -491,10 +491,69 @@ section[hidden],nav button[hidden]{display:none!important}.gift{position:fixed;i
 .adcard h3{margin:0 0 6px;font-size:18px}.addesc{margin:0 0 14px;color:var(--muted);font-size:14px;line-height:1.45}
 .adrm{margin:12px 0 0}
 .card.adm{border-style:dashed;margin-top:14px}
+
+/* ===== LIQUID GLASS (Apple-style): blur + saturation + specular edge + moving light + ambient colour ===== */
+:root{--lx:28%;--ly:0%;--lg-t:rgba(255,255,255,.11);--lg-b:rgba(255,255,255,.02);--lg-edge:rgba(255,255,255,.95);--lg-edge2:rgba(255,255,255,.42);--lg-sh:rgba(2,6,23,.38);--lg-in:rgba(255,255,255,.05)}
+:root[data-theme="light"]{--lg-t:rgba(255,255,255,.62);--lg-b:rgba(255,255,255,.28);--lg-edge:rgba(255,255,255,.95);--lg-edge2:rgba(255,255,255,.55);--lg-sh:rgba(70,60,130,.2);--lg-in:rgba(255,255,255,.35)}
+:root:not([data-glass="off"]) .bgimg::before{content:"";position:absolute;inset:-25%;pointer-events:none;
+  background:radial-gradient(38% 32% at 18% 22%,color-mix(in srgb,var(--accent) 62%,transparent),transparent 70%),
+             radial-gradient(34% 30% at 82% 16%,color-mix(in srgb,var(--accent2) 52%,transparent),transparent 70%),
+             radial-gradient(42% 36% at 72% 84%,rgba(168,85,247,.42),transparent 72%),
+             radial-gradient(30% 26% at 14% 78%,rgba(56,189,248,.38),transparent 70%);
+  animation:lgDrift 26s ease-in-out infinite alternate}
+@keyframes lgDrift{0%{transform:translate3d(-3%,-2%,0) scale(1)}50%{transform:translate3d(4%,3%,0) scale(1.08)}100%{transform:translate3d(-2%,5%,0) scale(1.03)}}
+:root:not([data-glass="off"]) :is(header,nav button,.theme,.hero,.prod,.card,.gi,.link,.pop,.panel,.gear,[id=aiFab],.chip,.btn,.qty button,.close,.gprev .gbar,.glass){
+  background-color:transparent;
+  background-image:radial-gradient(120% 80% at var(--lx) var(--ly),rgba(255,255,255,.26),transparent 44%),linear-gradient(115deg,rgba(255,255,255,.2),rgba(255,255,255,0) 30%),linear-gradient(140deg,var(--lg-t),var(--lg-b));
+  -webkit-backdrop-filter:blur(11px) saturate(210%) brightness(1.1);backdrop-filter:blur(11px) saturate(210%) brightness(1.1);
+  border:0;
+  box-shadow:inset 2.5px 3.5px 6px -2px rgba(255,255,255,.8),inset -2.5px -3.5px 6px -2px rgba(255,255,255,.42),inset 0 0 0 1px rgba(255,255,255,.14),inset 0 0 34px var(--lg-in),0 22px 46px -6px var(--lg-sh),0 4px 10px rgba(0,0,0,.14);
+  transition:transform .5s cubic-bezier(.34,1.56,.64,1),filter .25s,box-shadow .3s}
+/* specular rim: bright at the light-facing corner, fading around the edge */
+:root:not([data-glass="off"]) :is(header,nav button,.theme,.hero,.prod,.card,.gi,.link,.pop,.panel,.gear,[id=aiFab],.chip,.btn,.qty button,.close,.gprev .gbar,.glass)::before{
+  content:"";display:block!important;position:absolute;inset:0;border-radius:inherit;padding:2px;pointer-events:none;z-index:3;animation:none;
+  background:conic-gradient(from 225deg at 50% 50%,var(--lg-edge),rgba(255,255,255,.03) 18%,rgba(255,255,255,.03) 46%,var(--lg-edge2) 60%,rgba(255,255,255,.03) 76%,var(--lg-edge));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;opacity:.9}
+:root:not([data-glass="off"]) :is(.hero,.card,.gi,.link,.panel,.gprev .gbar,.glass){position:relative}
+:root:not([data-glass="off"]) header{position:sticky;top:8px;margin:8px 10px 0;border-radius:34px;padding:12px 14px 10px}
+:root:not([data-glass="off"]) header::before{border-radius:34px}
+:root:not([data-glass="off"]) :is(.hero,.prod,.card,.panel,.pop){border-radius:32px}
+:root:not([data-glass="off"]) .panel.panel.panel{border-radius:30px 30px 0 0;background-color:rgba(18,20,34,.38);-webkit-backdrop-filter:blur(34px) saturate(190%);backdrop-filter:blur(34px) saturate(190%)}
+:root[data-theme="light"]:not([data-glass="off"]) .panel.panel.panel{background-color:rgba(255,255,255,.4)}
+:root:not([data-glass="off"]) .pb{background:transparent}
+:root:not([data-glass="off"]) .prod img{border-radius:0}
+:root:not([data-glass="off"]) nav button,:root:not([data-glass="off"]) .btn{border-radius:999px}
+:root:not([data-glass="off"]) nav{padding:3px 2px 9px;margin:-3px -2px -9px}
+:root:not([data-glass="off"]) nav button{box-shadow:inset 2px 3px 5px -2px rgba(255,255,255,.75),inset -2px -3px 5px -2px rgba(255,255,255,.38),inset 0 0 0 1px rgba(255,255,255,.12),0 5px 12px rgba(0,0,0,.18)}
+:root:not([data-glass="off"]) button.btn.btn,:root:not([data-glass="off"]) a.btn.btn,:root:not([data-glass="off"]) .btn.btn.btn{background-image:radial-gradient(120% 100% at var(--lx) var(--ly),rgba(255,255,255,.55),transparent 55%),linear-gradient(135deg,color-mix(in srgb,var(--accent) 78%,transparent),color-mix(in srgb,var(--accent2) 62%,transparent));color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.28);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.6),inset 0 -8px 16px rgba(255,255,255,.08),0 10px 28px color-mix(in srgb,var(--accent) 38%,transparent)}
+:root:not([data-glass="off"]) nav button.on.on,:root:not([data-glass="off"]) .chip.on.on{background-image:radial-gradient(130% 100% at var(--lx) var(--ly),rgba(255,255,255,.4),transparent 55%),linear-gradient(135deg,color-mix(in srgb,var(--accent) 55%,transparent),color-mix(in srgb,var(--accent2) 40%,transparent));color:#fff}
+:root:not([data-glass="off"]) :is(input,textarea){background:rgba(255,255,255,.08);-webkit-backdrop-filter:blur(14px) saturate(160%);backdrop-filter:blur(14px) saturate(160%);border:1px solid rgba(255,255,255,.2);box-shadow:inset 0 1.5px 3px rgba(0,0,0,.22),inset 0 -1px 0 rgba(255,255,255,.12)}
+:root[data-theme="light"]:not([data-glass="off"]) :is(input,textarea){background:rgba(255,255,255,.55)}
+:root:not([data-glass="off"]) .sw{box-shadow:inset 0 1px 2px rgba(0,0,0,.3);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+:root:not([data-glass="off"]) .sw::after{background:linear-gradient(#fff,#e9edf5);box-shadow:0 3px 8px rgba(0,0,0,.35),inset 0 -1px 2px rgba(0,0,0,.1)}
+:root:not([data-glass="off"]) .sheet{background:rgba(6,8,18,.35);-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
+:root:not([data-glass="off"]) :is(nav button,.btn,.chip,.gear,[id=aiFab],.theme,.qty button):active{transform:scale(.93);filter:brightness(1.25) saturate(1.3)}
+:root:not([data-glass="off"]) .prod::after{z-index:2}
+/* real lens refraction where the browser supports SVG filters in backdrop-filter (Chromium / Android) */
+:root.lg-refract:not([data-glass="off"]) :is(header,.hero,.prod,.card,.pop,.gear,[id=aiFab],.panel){-webkit-backdrop-filter:url(#lgRefract) blur(10px) saturate(185%) brightness(1.06);backdrop-filter:url(#lgRefract) blur(10px) saturate(185%) brightness(1.06)}
+:root[data-theme="light"]:not([data-glass="off"]) :is(nav button.on.on,.chip.on.on){color:#12203f;text-shadow:none}
+:root[data-theme="light"]:not([data-glass="off"]) nav button.on.on,:root[data-theme="light"]:not([data-glass="off"]) .chip.on.on{color:#12203f}
+@media (prefers-reduced-motion:reduce){:root:not([data-glass="off"]) .bgimg::before{animation:none}}
+/* ---- Native Apple Liquid Glass (iOS 26 Safari / WKWebView), real system material ---- */
+@supports (-apple-visual-effect:-apple-system-glass-material){
+:root:not([data-glass="off"]) :is(header,nav button,.hero,.prod,.card,.gi,.link,.pop,.panel,.gear,[id=aiFab],.chip,.btn,.qty button,.close,.glass){
+-apple-visual-effect:-apple-system-glass-material;
+background:transparent!important;background-image:none!important;
+-webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+box-shadow:0 14px 34px -10px rgba(2,6,23,.35)!important}
+:root:not([data-glass="off"]) :is(header,nav button,.hero,.prod,.card,.gi,.link,.pop,.panel,.gear,[id=aiFab],.chip,.btn,.qty button,.close,.glass)::before{display:none!important}
+}
 </style>
 </head>
 <body>
 <div class="bgimg" aria-hidden="true"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><filter id="lgRefract" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="n"/><feGaussianBlur in="n" stdDeviation="2" result="nb"/><feDisplacementMap in="SourceGraphic" in2="nb" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter></defs></svg>
+
 <header>
   <div class="top">
     <div class="logo" data-ed="logo"><b>VST</b> SHOP</div>
@@ -818,6 +877,19 @@ document.getElementById("mtSw").onclick=e=>{ e.stopPropagation(); const on=!MAIN
   document.addEventListener('click',e=>{ if(!e.target.closest('#pop')&&!e.target.closest('#gear')){ pop.classList.remove('on'); gear.classList.remove('open'); } });
 })();
 
+
+// ---- Liquid Glass: moving light + refraction on Chromium ----
+(function(){
+  var root=document.documentElement, ua=navigator.userAgent||"";
+  if(/Chrome\//.test(ua)&&!/iPhone|iPad|iPod|CriOS|Macintosh/.test(ua)) root.classList.add("lg-refract");
+  var lx=28, ly=0, tx=28, ty=0, raf=0;
+  function tick(){ raf=0; lx+=(tx-lx)*.18; ly+=(ty-ly)*.18; root.style.setProperty("--lx",lx.toFixed(1)+"%"); root.style.setProperty("--ly",ly.toFixed(1)+"%"); if(Math.abs(tx-lx)>.2||Math.abs(ty-ly)>.2) raf=requestAnimationFrame(tick); }
+  function aim(x,y){ tx=Math.max(0,Math.min(100,x)); ty=Math.max(-20,Math.min(110,y)); if(!raf) raf=requestAnimationFrame(tick); }
+  addEventListener("pointermove",function(e){ aim(e.clientX/innerWidth*100,e.clientY/innerHeight*100); },{passive:true});
+  addEventListener("touchmove",function(e){ var t=e.touches[0]; if(t) aim(t.clientX/innerWidth*100,t.clientY/innerHeight*100); },{passive:true});
+  addEventListener("scroll",function(){ aim(28+Math.sin(scrollY/260)*24,(scrollY/6)%100); },{passive:true});
+  addEventListener("deviceorientation",function(e){ if(e.gamma!=null) aim(50+e.gamma*1.2,50+(e.beta||0)*.6-30); },{passive:true});
+})();
 // ---- extra motion js ----
 (function(){
   const prog=document.getElementById('prog');
@@ -1154,8 +1226,10 @@ async function openVersions(){
   const own=isOwner;
   $("#panel").innerHTML='<button class="close" onclick="closeSheet()">✕</button><h3>Версії магазину</h3><div class="sum">'+(own?"Збережи поточний вигляд магазину як версію. Бета-тестери зможуть перемкнути себе на неї — тільки у себе.":"Обери версію магазину. Вона застосується тільки у тебе, інші нічого не побачать.")+'</div>'+
    (j.versions.length?j.versions.map(v=>'<div class="row"><span>'+esc(v)+'</span><span>'+(own?'<button class="adm-b del" data-vd="'+esc(v)+'" style="padding:8px 12px">Видалити</button>':'<button class="btn" data-va="'+esc(v)+'" style="padding:8px 14px;font-size:11px">Увімкнути</button>')+'</span></div>').join(""):'<div class="sum">Версій поки немає.</div>')+
+   ((j.sites&&j.sites.length)?'<h3 style="margin:18px 0 6px;font-size:16px">Старі версії сайту</h3><div class="sum">Запускається повна стара версія. Бачиш тільки ти. Назад — кнопка «← Нова версія» внизу.</div>'+j.sites.map(x=>'<div class="row"><span>'+esc(x.t)+'</span><button class="btn" data-vs="'+esc(x.f)+'" style="padding:8px 14px;font-size:11px">Запустити</button></div>').join(""):"")+
    (own?'<label>Зберегти поточний вигляд як версію</label><input id="vr_n" maxlength="30" placeholder="Назва, напр. Новий рік"><div class="err" id="vr_e"></div><button class="btn full" id="vr_s" style="margin-top:12px">Зберегти версію</button>':'');
   $("#panel").onclick=async e=>{ const a=e.target.closest("[data-va]"), d=e.target.closest("[data-vd]");
+    const vs=e.target.closest("[data-vs]"); if(vs){ location.href=vs.dataset.vs; return; }
     if(a){ const r2=await post("beta/version",{act:"apply",name:a.dataset.va}); if(r2.ok){ const x=await loadState(); if(x&&x.items) applyState(x); closeSheet(); } else if(tg&&tg.showAlert) tg.showAlert(r2.error||"Помилка"); return; }
     if(d){ ask("Видалити версію «"+d.dataset.vd+"»?",async()=>{ await post("admin/version",{act:"del",name:d.dataset.vd}); openVersions(); }); return; }
     if(e.target.closest("#vr_s")){ const n=$("#vr_n").value.trim(); if(!n){ $("#vr_e").textContent="Вкажи назву"; return; } const r2=await post("admin/version",{act:"save",name:n}); if(r2.ok) openVersions(); else $("#vr_e").textContent=r2.error||"Помилка"; } }; }
