@@ -8,7 +8,7 @@ Env vars:
   TIKTOK       TikTok link
   Only ADMIN_ID can add/edit/hide products from inside the Mini App (stored in a pinned message in his chat).
 """
-import uuid, re, hashlib, hmac, json, os, threading, time, urllib.parse, urllib.request
+import uuid, re, hashlib, hmac, json, os, threading, time, urllib.parse, urllib.request, secrets
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -32,6 +32,7 @@ THEME = {}  # {"bg": file_id, "dim": 0-90, "a": "#hex", "b": "#hex"}
 USERS = {}   # id(str) -> {"n","u","f","l","c"}
 BANNED_U = []  # banned usernames (lowercase) not yet seen
 BANNED = []  # banned telegram ids
+NEW_YEAR = {"entries": {}, "winners": {}, "drawn_at": None}  # 2027, free draw
 WIN = []    # gift winners [{id,name,username,ts}]
 AI_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
 AI_MODEL = os.environ.get("AI_MODEL", "claude-haiku-5-5").strip()
@@ -1106,7 +1107,7 @@ def is_admin(init_data):
 
 
 def _dump():
-    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT, "wh": WHEEL, "gc": GCUST, "sr": STARS["rate"], "bt": BETA, "vr": VERSIONS}, ensure_ascii=False, separators=(",", ":"))
+    return DATA_HEAD + "\n" + json.dumps({"c": CUSTOM, "o": OV, "a": ADS, "m": 1 if MST["on"] else 0, "v": VIDS, "s": SOV, "t": TXT, "th": THEME, "tb": TABS, "hd": HIDE, "w": WIN, "us": USERS, "bn": BANNED, "bu": BANNED_U, "sh": 1 if SHIELD["on"] else 0, "gm": 1 if GAMEON["on"] else 0, "ft": FEAT, "wh": WHEEL, "gc": GCUST, "sr": STARS["rate"], "bt": BETA, "vr": VERSIONS, "ny27": NEW_YEAR}, ensure_ascii=False, separators=(",", ":"))
 
 
 def store_load():
@@ -1137,6 +1138,9 @@ def store_load():
             THEME.update(d.get("th", {}))
             TABS[:] = d.get("tb", [])
             WIN[:] = d.get("w", [])
+            ny = d.get("ny27")
+            if isinstance(ny, dict):
+                NEW_YEAR.update({"entries": ny.get("entries", {}), "winners": ny.get("winners", {}), "drawn_at": ny.get("drawn_at")})
             USERS.clear()
             USERS.update(d.get("us", {}))
             BANNED[:] = d.get("bn", [])
@@ -1418,6 +1422,65 @@ def protected_index():
         return None
 
 
+# New Year 2027: one free entry per verified Telegram account, two distinct winners.
+NY_PRIZES = ("VST", "HST")
+
+
+def new_year_action(init_data, action):
+    user = valid_init_data(init_data) if TOKEN and init_data else None
+    try:
+        auth = int(dict(urllib.parse.parse_qsl(init_data)).get("auth_date", "0"))
+        if not -60 <= time.time() - auth < 3 * 86400:
+            user = None
+    except (TypeError, ValueError):
+        user = None
+    if not user or not isinstance(user.get("id"), int) or user["id"] <= 0:
+        return {"ok": False, "error": "Відкрий магазин через Telegram."}, 403
+    uid = str(user["id"])
+    owner = bool(ADMIN_ID and uid == str(ADMIN_ID))
+    if user["id"] in BANNED or str(user.get("username", "")).lower() in BANNED_U:
+        return {"ok": False, "error": "Доступ заблоковано."}, 403
+    if MST["on"] and not owner:
+        return {"ok": False, "error": "Магазин на технічних роботах."}, 503
+
+    with LOCK:
+        entries = NEW_YEAR["entries"]
+        winners = NEW_YEAR["winners"]
+        if action == "join":
+            if NEW_YEAR["drawn_at"]:
+                return {"ok": False, "error": "Прийом заявок завершено."}, 409
+            if owner:
+                return {"ok": False, "error": "Організатор не бере участі."}, 403
+            if uid not in entries:
+                entries[uid] = {"name": str(user.get("first_name", ""))[:100], "username": str(user.get("username", ""))[:64], "ts": int(time.time())}
+                if not store_save():
+                    entries.pop(uid, None)
+                    return {"ok": False, "error": "Не вдалося зберегти заявку. Спробуй ще раз."}, 503
+        elif action == "draw":
+            if not owner:
+                return {"ok": False, "error": "Лише власник може провести розіграш."}, 403
+            if not NEW_YEAR["drawn_at"]:
+                eligible = [k for k, v in entries.items() if int(k) not in BANNED and v["username"].lower() not in BANNED_U and k != str(ADMIN_ID)]
+                if len(eligible) < 2:
+                    return {"ok": False, "error": "Потрібно щонайменше двоє учасників."}, 409
+                chosen = secrets.SystemRandom().sample(eligible, 2)
+                winners.update(dict(zip(NY_PRIZES, chosen)))
+                NEW_YEAR["drawn_at"] = int(time.time())
+                if not store_save():
+                    winners.clear()
+                    NEW_YEAR["drawn_at"] = None
+                    return {"ok": False, "error": "Не вдалося зберегти результати. Спробуй ще раз."}, 503
+        elif action != "status":
+            return {"ok": False, "error": "Невідома дія."}, 400
+
+        result = {"ok": True, "count": len(entries), "joined": uid in entries, "closed": bool(NEW_YEAR["drawn_at"]),
+                  "prize": next((prize for prize, winner in winners.items() if winner == uid), None), "owner": owner}
+        if owner and winners:
+            result["winners"] = [{"prize": prize, "id": winner, "name": entries.get(winner, {}).get("name", ""),
+                                  "username": entries.get(winner, {}).get("username", "")} for prize, winner in winners.items()]
+        return result, 200
+
+
 class H(SimpleHTTPRequestHandler):
     _cc = "no-cache, must-revalidate"
 
@@ -1601,6 +1664,16 @@ class H(SimpleHTTPRequestHandler):
             return self._json({"ok": False}, 400)
         if path in ("/me", "/admin/add", "/admin/del", "/admin/set", "/admin/adadd", "/admin/addel", "/admin/maint", "/admin/vidadd", "/admin/viddel", "/admin/stats", "/admin/text", "/admin/theme", "/admin/tabs", "/admin/hide", "/admin/users", "/admin/ban", "/admin/give", "/admin/gamevis", "/admin/feat", "/ai", "/game/state", "/game/tap", "/game/buy", "/game/equip", "/game/spin", "/admin/wheel", "/admin/gitem", "/admin/prefix", "/admin/beta", "/admin/version", "/beta/version", "/state", "/beta/reset"):
             return self._admin(path)
+        if path == "/newyear":
+            try:
+                d = self._body(32000)
+                if not isinstance(d, dict) or not isinstance(d.get("initData", ""), str):
+                    return self._json({"ok": False}, 400)
+                result, code = new_year_action(d.get("initData", ""), d.get("act", "status"))
+                return self._json(result, code)
+            except Exception as e:
+                print("newyear error", e)
+                return self._json({"ok": False, "error": "Не вдалося виконати дію."}, 500)
         if path == "/pay":
             return self._pay()
         if path != "/order":
@@ -2280,6 +2353,9 @@ def poll():
             elif txt.startswith("/gifts") and str(chat) == str(ADMIN_ID):
                 lines = [f"{i+1}. " + (("@" + w["username"]) if w.get("username") else w.get("name") or str(w["id"])) + f" (id {w['id']})" for i, w in enumerate(WIN)]
                 tg("sendMessage", chat_id=chat, text=f"🎁 Подарункові таблички: {len(WIN)} з {GIFT_TOTAL}\n" + ("\n".join(lines) or "поки нікого"))
+            elif txt.split(" ", 1)[0].split("@", 1)[0] == "/newyear" and WEBAPP_URL and not MST["on"]:
+                kb = {"inline_keyboard": [[{"text": "🎄 Новорічний розіграш", "web_app": {"url": WEBAPP_URL}}]]}
+                tg("sendMessage", chat_id=chat, text="🎄 Новорічний розіграш VST 2027! Дві таблички: VST та HST. Участь безкоштовна. Відкрий магазин і натисни «Взяти участь».", reply_markup=kb)
             elif txt.startswith("/start") and MST["on"]:
                 tg("sendMessage", chat_id=chat, text=MAINT_TEXT)
             elif txt.startswith("/start"):
