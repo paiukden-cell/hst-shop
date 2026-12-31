@@ -174,7 +174,7 @@ body.vst .logo{display:none}
 body.vst{--bg:#040a1c;--card:#0a1534;--card2:#0e1d47;--text:#eaf1ff;--muted:#8fa6d6;--accent:#2563eb;--accent2:#3b82f6;--line:#1b2f66}
 body.vst .bgimg{background:#040a1c url(vst_bg.jpg) center/cover no-repeat!important}
 body.vst .bgimg::after{background:linear-gradient(180deg,rgba(4,10,28,.78),rgba(4,10,28,.7) 45%,rgba(4,10,28,.9))!important}
-body.vst:not(.isadm) main>section:not(#catalog),body.vst:not(.isadm) nav,body.vst:not(.isadm) #aiFab,body.vst:not(.isadm) #theme,body.vst:not(.isadm) #videos,body.vst:not(.isadm) .gear{display:none!important}
+body.vst:not(.isadm) main>section:not(#catalog),body.vst:not(.isadm) nav,body.vst:not(.isadm) #aiFab,body.vst:not(.isadm) #theme,body.vst:not(.isadm) #videos{display:none!important}
 
 #glx{position:fixed;inset:0;z-index:9999;pointer-events:none;overflow:hidden;background:repeating-linear-gradient(0deg,rgba(255,255,255,.07) 0 1px,transparent 1px 3px)}
 #glx i{position:absolute;left:0;width:100%;display:block;mix-blend-mode:screen}
@@ -4621,6 +4621,29 @@ button.lg-sheet-handle:focus-visible {
 :root[data-vst-glisse] header.vst-glisse {position:sticky;}
 :root[data-vst-glisse] .vst-glisse.on {--lg-glass:color-mix(in srgb,var(--accent) 28%,transparent);}
 </style>
+<style id="v14-fix">
+/* v14: keep fixed controls outside Glisse layout, respect device safe area */
+#gear{position:fixed!important;right:max(14px,env(safe-area-inset-right))!important;bottom:calc(14px + env(safe-area-inset-bottom))!important;left:auto!important;top:auto!important;z-index:42!important;width:44px;height:44px;display:flex!important;visibility:visible!important;opacity:1!important;animation:none!important;pointer-events:auto}
+#pop{position:fixed!important;right:max(14px,env(safe-area-inset-right))!important;bottom:calc(68px + env(safe-area-inset-bottom))!important;top:auto!important;left:auto!important;z-index:43!important;max-width:calc(100vw - 28px);max-height:min(65vh,540px);overflow:auto}
+#aiFab{bottom:calc(14px + env(safe-area-inset-bottom))}
+body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+#ny27{position:relative;isolation:isolate;overflow:hidden;border:1px solid #b9deff66;border-radius:24px;margin:0 0 22px;padding:18px;background:radial-gradient(ellipse at 10% 0%,#1c5689,transparent 65%),linear-gradient(145deg,#0b253d,#071528 80%);color:#f5faff;box-shadow:0 12px 28px #03112466}
+#ny27 .ny-kicker{font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:#b8e4ff;font-weight:800}
+#ny27 h2{font-size:23px;line-height:1.1;text-transform:none;margin:7px 0 6px}
+#ny27 p{font-size:13px;line-height:1.45;color:#d0e4fa;margin:0 0 13px}
+#ny27 .ny-prizes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:15px}
+#ny27 figure{overflow:hidden;border:1px solid #ffffff2b;background:#0d2035;border-radius:14px;margin:0}
+#ny27 figure img{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;background:#0b1420}
+#ny27 figcaption{padding:9px 8px;text-align:center;font-weight:800;font-size:13px}
+#ny27 .ny-count{font-size:12px;margin:10px 0}
+#ny27 button{letter-spacing:0;text-transform:none}
+#ny27 #nyJoin{background:#d9edff!important;border:0!important;color:#102944!important;box-shadow:0 5px 18px #020d2080!important}
+#ny27 button:disabled{opacity:.65;cursor:default}
+#ny27 #nyStatus{min-height:1.2em;margin:9px 0 0}
+#ny27 #nyAdmin{border-top:1px solid #ffffff30;margin-top:14px;padding-top:14px}
+#ny27 #nyAdmin[hidden]{display:none!important}
+#ny27 #nyWinners{white-space:pre-line;overflow-wrap:anywhere}
+</style>
 </head>
 <body>
 <div class="bgimg" aria-hidden="true"></div>
@@ -4647,6 +4670,24 @@ button.lg-sheet-handle:focus-visible {
     </div>
     <div class="mq"><div class="mq-t"><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ VINNITSA STUNT TEAM ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ VINNITSA STUNT TEAM ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ VINNITSA STUNT TEAM ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ VINNITSA STUNT TEAM ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ VINNITSA STUNT TEAM ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ VINNITSA STUNT TEAM ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ VINNITSA STUNT TEAM ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ VINNITSA STUNT TEAM ✦ </span></div></div>
     <div class="mq rev"><div class="mq-t"><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ ВІДПРАВКА ПО УКРАЇНІ ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ ВІДПРАВКА ПО УКРАЇНІ ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ ВІДПРАВКА ПО УКРАЇНІ ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ ВІДПРАВКА ПО УКРАЇНІ ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ ВІДПРАВКА ПО УКРАЇНІ ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ ВІДПРАВКА ПО УКРАЇНІ ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ ВІДПРАВКА ПО УКРАЇНІ ✦ </span><span><b>#VST</b> ✦ G2HST ✦ <b>#VST</b> ✦ ВІДПРАВКА ПО УКРАЇНІ ✦ </span></div></div>
+<div id="ny27" aria-labelledby="nyTitle">
+  <div class="ny-kicker">❄ НОВИЙ РІК 2027</div>
+  <h2 id="nyTitle">🎄 Новорічний розіграш</h2>
+  <p>Виграй одну з двох табличок команди. Участь безкоштовна, одна заявка на Telegram-акаунт. Двох різних переможців визначать випадково після завершення прийому заявок.</p>
+  <div class="ny-prizes">
+    <figure><img src="vst_plate.jpg" alt="Табличка VST"><figcaption>Табличка VST</figcaption></figure>
+    <figure><img src="plate.jpg" alt="Табличка HST"><figcaption>Табличка HST</figcaption></figure>
+  </div>
+  <p class="ny-count" id="nyCount">Завантаження…</p>
+  <button type="button" class="btn full" id="nyJoin" disabled>Взяти участь</button>
+  <p id="nyStatus" role="status" aria-live="polite"></p>
+  <button type="button" id="nyRefresh" class="btn full" style="margin-top:9px">Оновити статус</button>
+  <div id="nyAdmin" hidden>
+    <p>Керування розіграшем · тільки власник</p>
+    <button type="button" class="btn full" id="nyDraw">Завершити й обрати переможців</button>
+    <p id="nyWinners"></p>
+  </div>
+</div>
     <h2 data-ed="h2c">Каталог</h2>
     <p class="sub" data-ed="subc">Обери товар і натисни «Замовити».</p>
     <div id="list"></div>
@@ -5483,6 +5524,39 @@ function openStats(){
     if(j.ok){ applyState(j); closeSheet(); } else{ const er=$("#s_err"); er.textContent=j.error||"Помилка"; er.style.display="block"; $("#s_ok").disabled=false; } };
 }
 renderAds();
+
+// v14 — free New Year draw
+(function(){
+  const join=$("#nyJoin"), draw=$("#nyDraw"), count=$("#nyCount"), status=$("#nyStatus"), admin=$("#nyAdmin"), winners=$("#nyWinners");
+  if(!join) return;
+  let data=null, busy=false;
+  function show(j){
+    data=j; count.textContent="Учасників: "+j.count;
+    admin.hidden=!j.owner; draw.disabled=j.closed||j.count<2; draw.textContent=j.closed?"Розіграш завершено":"Завершити й обрати переможців";
+    winners.textContent=(j.winners||[]).map(w=>w.prize+": "+(w.username?"@"+w.username:w.name||"Учасник")+" (ID "+w.id+")").join("\n");
+    join.disabled=j.closed||j.joined||j.owner; join.textContent=j.closed?"Розіграш завершено":j.joined?"✓ Ти береш участь":j.owner?"Організатор":"Взяти участь";
+    status.textContent=j.prize?"🎉 Вітаємо! Ти виграв табличку "+j.prize+". Напиши менеджеру магазину.":j.closed?(j.joined?"Цього разу не пощастило. Дякуємо за участь!":"Прийом заявок завершено."):j.joined?"Заявку збережено. Перевір результати тут після розіграшу.":"";
+  }
+  async function request(act){
+    if(busy) return;
+    busy=true; join.disabled=true; draw.disabled=true;
+    try{
+      const j=await post("newyear",{act});
+      if(j.ok) show(j); else{
+        status.textContent=j.error||"Не вдалося завантажити розіграш.";
+        if(!data){count.textContent="Відкрий магазин у Telegram";join.textContent="Оновити";join.disabled=false;}
+        else{join.disabled=data.closed||data.joined||data.owner;draw.disabled=data.closed||data.count<2;}
+      }
+    }catch(e){status.textContent="Немає зв’язку. Спробуй ще раз.";join.textContent=data&&data.joined?"✓ Ти береш участь":"Оновити";join.disabled=!!(data&&(data.closed||data.joined||data.owner));draw.disabled=!data||data.closed||data.count<2;}
+    finally{busy=false;}
+  }
+  join.addEventListener("click",()=>request(data?"join":"status"));
+  $("#nyRefresh").addEventListener("click",()=>request("status"));
+  draw.addEventListener("click",()=>ask("Завершити прийом заявок і випадково обрати двох переможців? Скасувати це після збереження не можна.",()=>request("draw")));
+  document.addEventListener("visibilitychange",()=>{if(!document.hidden)request("status");});
+  request("status");
+})();
+
 </script>
 
 <script type="module">
@@ -10070,7 +10144,7 @@ const cache={}; function requireModule(n){if(n==="react")return React;if(cache[n
 const {useRefraction}=requireModule('./refraction'); const {usePress}=requireModule('./press');
 const root=document.documentElement; const host=document.createElement('div'); host.hidden=true; document.body.append(host); const app=createRoot(host); const ids=new WeakMap(); let seq=0;
 function Surface({el}){const ref=React.useRef(el); useRefraction(ref); usePress(ref,el.matches('button')); return null;}
-const selector='header, .btn, nav button, .chip, .theme, .qty button, .close, .gear, .pop, .panel';
+const selector='header, .btn, nav button, .chip, .theme, .qty button, .close, .panel';
 let previous=new Set(); let scheduled=false;
 function sync(){scheduled=false; const enabled=root.dataset.glass!=='off'; root.toggleAttribute('data-vst-glisse',enabled); const next=new Set(enabled?[...document.querySelectorAll(selector)].filter(e=>e.getClientRects().length):[]); for(const e of previous)if(!next.has(e)){e.classList.remove('vst-glisse','lg-glass');e.removeAttribute('data-interactive');} for(const e of next){if(!ids.has(e))ids.set(e,++seq);e.classList.add('vst-glisse','lg-glass');if(e.matches('button'))e.setAttribute('data-interactive','');} previous=next; app.render(React.createElement(React.Fragment,null,...[...next].map(el=>React.createElement(Surface,{key:ids.get(el),el}))));}
 function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(sync);}}
